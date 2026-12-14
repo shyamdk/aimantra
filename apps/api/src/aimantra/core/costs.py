@@ -42,6 +42,7 @@ class CostEntry(Timestamped, Base):
     output_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     cache_write_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     cache_read_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    web_searches: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")  # F5
     usd_amount: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False)
     fx_rate: Mapped[Decimal] = mapped_column(Numeric(8, 2), nullable=False)
     cost_inr: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False)
@@ -89,6 +90,7 @@ def record(
     output_tokens: int,
     cache_write_tokens: int = 0,
     cache_read_tokens: int = 0,
+    web_searches: int = 0,
     ok: bool = True,
     user_id: uuid.UUID | None = None,
     content_item_id: uuid.UUID | None = None,
@@ -105,6 +107,7 @@ def record(
             cache_write=cache_write_tokens,
             cache_read=cache_read_tokens,
         )
+        + Decimal(str(llm_config().get("web_search_usd_per_request", 0))) * web_searches
         if provider == "claude"
         else Decimal(0)
     )
@@ -118,6 +121,7 @@ def record(
         output_tokens=output_tokens,
         cache_write_tokens=cache_write_tokens,
         cache_read_tokens=cache_read_tokens,
+        web_searches=web_searches,
         usd_amount=usd,
         fx_rate=fx,
         cost_inr=(usd * fx).quantize(Decimal("0.0001")),

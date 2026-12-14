@@ -4,6 +4,7 @@ transport. No network."""
 from __future__ import annotations
 
 import json
+from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
 
@@ -11,6 +12,7 @@ import anthropic
 import httpx
 import pytest
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 
 from aimantra.providers.llm import load_prompt
 from aimantra.providers.llm.base import LLMError, Refused, Usage
@@ -166,3 +168,112 @@ def test_prompts_load_the_newest_version_without_front_matter() -> None:
         assert p.version == f"{task}/v1" and not p.text.startswith("---") and "task:" not in p.text[:40]
     with pytest.raises(LLMError):
         load_prompt("no_such_task")
+
+
+# ---------------------------------------------------------------- the long path (research, F5)
+
+
+class FakeStreams:
+    """client.beta.messages.stream(...) returning queued final messages, one per call."""
+
+    def __init__(self, *finals: Any):
+        self.finals = list(finals)
+        self.calls: list[dict[str, Any]] = []
+        self.beta = SimpleNamespace(messages=SimpleNamespace(stream=self.stream))
+
+    def stream(self, **kwargs: Any) -> Any:
+        self.calls.append({**kwargs, "messages": list(kwargs["messages"])})
+        final = self.finals.pop(0)
+        outer = self
+
+        class _S:
+            def __enter__(self) -> Any:
+                return SimpleNamespace(get_final_message=lambda: final)
+
+            def __exit__(self, *a: object) -> None:
+                outer.closed = True
+
+        return _S()
+
+
+def _usage_ns(i: int, o: int, searches: int = 0, **kw: Any) -> SimpleNamespace:
+    return SimpleNamespace(
+        input_tokens=i,
+        output_tokens=o,
+        cache_creation_input_tokens=0,
+        cache_read_input_tokens=0,
+        server_tool_use=SimpleNamespace(web_search_requests=searches, web_fetch_requests=1),
+        **kw,
+    )
+
+
+def test_research_streams_with_web_tools_resumes_paused_turns_and_adds_up_usage() -> None:
+    paused = _response(
+        stop_reason="pause_turn",
+        parsed_output=None,
+        content=[SimpleNamespace(type="server_tool_use")],
+        usage=_usage_ns(1000, 100, searches=3),
+        container=SimpleNamespace(id="cont_1"),
+        model="claude-opus-5-5",
+    )
+    done = _response(usage=_usage_ns(2000, 400, searches=2), model="claude-opus-5-5", container=None)
+    client = FakeStreams(paused, done)
+    out = ClaudeProvider(client).generate_structured(
+        system="s",
+        user="u",
+        schema=Answer,
+        model="claude-opus-5-5",
+        effort="high",
+        tools=("web_search", "web_fetch"),
+    )
+    assert out.parsed.value == 7 and out.attempts == []
+    assert out.usage.input_tokens == 3000 and out.usage.web_searches == 5 and out.usage.web_fetches == 2
+    first, second = client.calls
+    assert [t["name"] for t in first["tools"]] == ["web_search", "web_fetch"]
+    assert all("archive.ph" in t["blocked_domains"] for t in first["tools"])  # no paywall-bypass sites
+    assert first["fallbacks"] == "default" and first["betas"] == ["server-side-fallback-2026-07-01"]
+    assert "tool_choice" not in first  # Opus 5.5 rejects a forced tool choice
+    assert second["container"] == "cont_1"
+    assert second["messages"][-1] == {"role": "assistant", "content": paused.content}  # sent back unchanged
+
+
+def test_research_reports_each_model_when_a_refusal_fallback_ran() -> None:
+    its = [
+        SimpleNamespace(model="claude-opus-5-5", **vars(_usage_ns(500, 0))),
+        SimpleNamespace(model="claude-opus-5", **vars(_usage_ns(1500, 300))),
+    ]
+    final = _response(usage=_usage_ns(2000, 300, searches=2, iterations=its), model="claude-opus-5")
+    out = ClaudeProvider(FakeStreams(final)).generate_structured(
+        system="s", user="u", schema=Answer, model="claude-opus-5-5", effort="high", tools=("web_search",)
+    )
+    assert out.model == "claude-opus-5"
+    assert [(m, u.input_tokens, u.web_searches) for m, u in out.attempts] == [
+        ("claude-opus-5-5", 500, 0),
+        ("claude-opus-5", 1500, 2),  # searches go on the model that answered
+    ]
+
+
+def test_research_still_paused_after_the_resume_limit_is_an_error_with_its_cost() -> None:
+    paused = _response(
+        stop_reason="pause_turn", parsed_output=None, content=[], usage=_usage_ns(100, 10, searches=1),
+        container=None, model="claude-opus-5-5",
+    )  # fmt: skip
+    client = FakeStreams(*[paused] * 6)
+    with pytest.raises(LLMError, match="still paused") as e:
+        ClaudeProvider(client).generate_structured(
+            system="s", user="u", schema=Answer, model="claude-opus-5-5", effort="high", tools=("web_search",)
+        )
+    assert len(client.calls) == 6 and e.value.usage.web_searches == 6  # type: ignore[attr-defined]
+
+
+def test_web_searches_are_charged_on_top_of_tokens(db: Session) -> None:
+    from aimantra.core import costs
+
+    kw: dict[str, Any] = dict(
+        provider="claude", model="claude-opus-5-5", task="t", prompt_version="v1", input_tokens=1000,
+        output_tokens=100,
+    )  # fmt: skip
+    plain = costs.record(db, **kw)
+    searched = costs.record(db, **kw, web_searches=5)
+    assert searched.web_searches == 5
+    assert searched.usd_amount - plain.usd_amount == Decimal("0.05")  # US$0.01 a search

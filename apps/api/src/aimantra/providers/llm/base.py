@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import astuple, dataclass, field
 from decimal import Decimal
 from typing import Protocol, TypeVar
 
@@ -30,6 +30,11 @@ class Usage:
     output_tokens: int = 0
     cache_write_tokens: int = 0
     cache_read_tokens: int = 0
+    web_searches: int = 0  # billed per search on top of tokens
+    web_fetches: int = 0  # no extra charge; counted for the record
+
+    def __add__(self, other: Usage) -> Usage:
+        return Usage(*(a + b for a, b in zip(astuple(self), astuple(other), strict=True)))
 
 
 @dataclass
@@ -44,11 +49,21 @@ class LLMResult[R: BaseModel]:
     raw_text: str = ""
     notes: list[str] = field(default_factory=list)  # e.g. "fell back from ollama:gpt-oss:20b"
     cost_inr: Decimal = Decimal(0)  # every attempt of this run, failed fallbacks included (set by llm.run)
+    # (model, usage) per model that ran when a server-side refusal fallback took over; empty otherwise
+    attempts: list[tuple[str, Usage]] = field(default_factory=list)
 
 
 class LLMProvider(Protocol):
     name: str
 
     def generate_structured(
-        self, *, system: str, user: str, schema: type[T], model: str, effort: str
+        self,
+        *,
+        system: str,
+        user: str,
+        schema: type[T],
+        model: str,
+        effort: str,
+        tools: tuple[str, ...] = (),
+        max_tokens: int | None = None,
     ) -> LLMResult[T]: ...
