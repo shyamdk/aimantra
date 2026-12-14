@@ -411,7 +411,12 @@ def generate(db: Session, *, actor: User, story_id: uuid.UUID) -> tuple[ContentI
         return None, verdict
     title = str((s.brief or {}).get("title") or s.title)[:300]
     item = ContentItem(
-        channel_id=channel.id, story_id=s.id, working_title=title, status=ItemStatus.idea, created_by=actor.id
+        channel_id=channel.id,
+        story_id=s.id,
+        working_title=title,
+        status=ItemStatus.idea,
+        created_by=actor.id,
+        assignee_id=actor.id,
     )
     db.add(item)
     s.status = StoryStatus.picked

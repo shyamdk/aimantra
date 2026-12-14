@@ -4,6 +4,17 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+### Added
+- F6 scripts and storyboards: when research finishes, Claude Opus 5.5 writes the first script by itself, scene by
+  scene, citing the research claims. The Script tab shows each scene's narration, on-screen text and visual,
+  with flags for length, single-source or disputed claims, sentences with no claim and safety; anyone can edit,
+  rewrite one scene with AI, compare versions and comment. Nothing is overwritten: every change is a new version.
+- Script review: an Owner or Reviewer approves the exact version or sends it back; while the approval rule is
+  on, nobody approves their own script (or an AI draft they asked for).
+- Videos is now a board by stage with an assignee on each video and an "Only mine" filter; a bell shows
+  notifications for reviews, decisions, comments and assignments.
+- Script evals (`make eval-scripts`).
+
 ## [0.6.0] - 2026-12-14
 
 ### Added

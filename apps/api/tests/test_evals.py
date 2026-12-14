@@ -83,3 +83,20 @@ def test_research_cases_and_hard_gates(db: Session, llm: FakeLLM, runner: Module
     assert not any("claim 1 " in h for h in hard)  # NASA and BBC are two publishers
     assert set(db.scalars(select(CostEntry.task))) == {"eval.research_pack"}
     assert runner._host("https://news.bbc.co.uk/x") == "bbc.co.uk" == runner._host("https://www.bbc.co.uk/y")
+
+
+def test_script_cases_and_hard_gates(db: Session, llm: FakeLLM, runner: ModuleType, tmp_path: Path) -> None:
+    cases = runner.load_cases("scripts")
+    assert len(cases) >= 3 and any(c["expect"].get("forbidden") for c in cases)
+    assert runner.live(["claude:claude-opus-5-5"], yes=True, gate_model="x", suite="scripts") == 0
+    rec = json.loads((tmp_path / "scripts_claude_claude-opus-5-5.json").read_text())
+    assert set(rec["scripts"]) == {c["id"] for c in cases}
+    graded = runner.grade(rec)
+    # the fake always writes about 60 s, so only the 45 s case misses its length; it cites only real refs
+    assert any(h.startswith("s02-octopus: about") and "for 45 s" in h for h in graded["hard"])
+    assert not any(h.startswith(("s01", "s03")) for h in graded["hard"])
+    assert not any("unknown claim" in h for h in graded["hard"])
+    # "Scientists found 3 new craters" sounds factual and has no claim
+    soft = graded["soft"]["scripts"]
+    assert soft["factual_scenes"] > soft["linked"]
+    assert set(db.scalars(select(CostEntry.task))) == {"eval.script_draft"}

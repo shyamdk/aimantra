@@ -127,6 +127,74 @@ def research(system: str, user: str) -> BaseModel:
     )
 
 
+def _scene(index: int, narration: str, claim_ids: list[str], style: str = "stick_figure") -> dict[str, Any]:
+    visual: dict[str, Any] = {
+        "kind": "stick_scene",
+        "characters": [{"id": "a", "poses": ["stand", "point"], "expression": "surprised"}],
+        "props": ["moon"],
+        "background": "space",
+        "asset_hint": "",
+        "motion": "none",
+        "emphasis": [],
+    }
+    if style == "kinetic_text":
+        visual = {
+            **visual,
+            "kind": "big_number",
+            "characters": [],
+            "props": [],
+            "background": None,
+            "emphasis": ["12"],
+        }
+    return {
+        "index": index,
+        "style": style,
+        "narration": narration,
+        "on_screen_text": None,
+        "claim_ids": claim_ids,
+        "visual": visual,
+    }
+
+
+def storyboard(system: str, user: str) -> BaseModel:
+    """A 60-second draft that uses the first claims by their refs (c1, c2, …) and has one factual
+    sentence with no claim, so the unsupported-sentence check has something to find."""
+    from aimantra.editorial import storyboard as sb
+
+    refs = re.findall(r"^(c\d+) ", _between("claims", user), re.MULTILINE)
+    words = "word " * 20  # about 25 words a scene: 6 scenes ≈ 60 s at 2.5 words a second
+    scenes = [
+        _scene(0, f"The mission launched in December. {words}", refs[:1]),
+        _scene(1, f"It carries twelve instruments. {words}", refs[1:2], "kinetic_text"),
+        _scene(2, f"Scientists found 3 new craters. {words}", []),
+        _scene(3, f"Here is why it matters. {words}", []),
+        _scene(4, f"What comes next is exciting. {words}", []),
+        _scene(5, f"So look up tonight. {words}", []),
+    ]
+    payload = {
+        "title": "The Moon mission",
+        "hook": "The mission launched in December.",
+        "target_seconds": 60,
+        "style": "stick_figure",
+        "scenes": scenes,
+        "platform_copy": {
+            "youtube": {"title": "The Moon mission", "description": "Sources: NASA, BBC.", "tags": ["moon"]},
+            "instagram": {"caption": "The Moon mission", "hashtags": ["#moon"]},
+            "facebook": {"caption": "The Moon mission"},
+        },
+        "disclosures": {"realistic_ai_imagery": False},
+    }
+    return sb.storyboard_model().model_validate(payload)
+
+
+def scene_rewrite(system: str, user: str) -> BaseModel:
+    from aimantra.editorial import storyboard as sb
+
+    index = int(_between("scene_index", user))
+    scene = _scene(index, "A clearer line about the instruments. " + "word " * 20, ["c2"])
+    return sb.scene_out_model().model_validate({"scene": scene, "note": "Made it clearer."})
+
+
 @dataclass
 class Call:
     schema: str
@@ -150,6 +218,8 @@ class FakeLLM:
             "SameStoryAnswers": same,
             "TopicBriefOut": brief,
             "ResearchOut": research,
+            "Storyboard": storyboard,
+            "SceneOut": scene_rewrite,
             **self.responders,
         }
 

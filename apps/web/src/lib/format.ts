@@ -94,6 +94,22 @@ export function describeEvent(e: ActivityEvent): string {
       return `edited the claim “${String((d.after as { text?: string } | undefined)?.text ?? "")}”`;
     case "claim.removed":
       return `removed the claim “${s("text")}”`;
+    case "script.draft_requested":
+      return `asked the AI to draft the script for “${s("video")}”`;
+    case "script.draft_failed":
+      return `the script draft for “${s("video")}” failed: ${s("error")}`;
+    case "version.created":
+      return `saved script v${s("number")} of “${s("video")}” (${s("change")})`;
+    case "script.approved":
+      return `approved script v${s("number")} of “${s("video")}”${d.self_approval ? " (self-approval)" : ""}`;
+    case "script.rejected":
+      return `sent script v${s("number")} of “${s("video")}” back: ${s("notes")}`;
+    case "comment.added":
+      return `commented on script v${s("version")}: “${s("body")}”`;
+    case "comment.resolved":
+      return `resolved the comment “${s("body")}”`;
+    case "video.assigned":
+      return d.to ? `assigned “${s("video")}” to ${s("to")}` : `unassigned “${s("video")}”`;
     default:
       return e.action;
   }
