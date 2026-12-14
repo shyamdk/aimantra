@@ -1,0 +1,17 @@
+{
+ "kind": "youtube#videoListResponse",
+ "_note": "Hand-made in the shape of YouTube Data API v3 videos.list?chart=mostPopular (no key was used to record it).",
+ "items": [
+  {"kind": "youtube#video", "id": "abc123XYZ_0",
+   "snippet": {"publishedAt": "2026-12-13T10:00:00Z", "channelTitle": "Science Channel Example",
+               "title": "How the James Webb telescope sees the first galaxies", "description": "A look at <b>Webb</b>.",
+               "defaultAudioLanguage": "en-IN"},
+   "statistics": {"viewCount": "1250000"}},
+  {"kind": "youtube#video", "id": "def456XYZ_1",
+   "snippet": {"publishedAt": "2026-12-12T08:30:00Z", "channelTitle": "Robot Lab Example",
+               "title": "This robot dog can climb stairs", "description": ""},
+   "statistics": {"viewCount": "830000"}},
+  {"kind": "youtube#video", "id": "",
+   "snippet": {"title": "An entry without an id is skipped"}, "statistics": {}}
+ ]
+}

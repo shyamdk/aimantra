@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?xml-stylesheet href="/css/rss.xsl" type="text/xsl"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+    <!-- 
+        If you're seeing this, you've clicked on a link for ESA's RSS feeds. 
+        This file is not meant to be read by a Web browser directly. 
+        Instead you're meant to copy the URL for the file, and paste it into your favorite RSS reader.
+    -->
+
+    <channel>
+        <title>Space Science</title>
+        <description>Space Science</description>
+                    <link>https://www.esa.int/search?subjects=2408</link>
+        
+        <atom:link href="https://www.esa.int/rss/science.en.rss" rel="self" type="application/rss+xml" />
+        <pubDate>Mon, 14 Dec 2026 01:01:04 +0100</pubDate>
+        <lastBuildDate>Mon, 14 Dec 2026 01:01:04 +0100</lastBuildDate>
+        <docs>http://blogs.law.harvard.edu/tech/rss</docs> 
+
+        <category>space</category>
+        <language>en</language>
+
+        <ttl>600</ttl>
+        <copyright>Copyright European Space Agency</copyright>
+        <managingEditor>rss@esa.int (ESA rss manager)</managingEditor>
+
+                    <item>
+                <title><![CDATA[Arrival: BepiColombo becomes first two-spacecraft mission at Mercury]]></title>
+                <link>https://www.esa.int/articles/about-us/directorates/science/bepicolombo/arrival-bepicolombo-becomes-first-two-spacecraft-mission-at-mercury</link>
+                <guid isPermaLink="false">dataobject_161735</guid>
+                <description><![CDATA[<img src="https://media.esa.int/global/public/common/misc/2026/12/403033/image-thumb__403033__fit_large/bepicolombo-mpo-simbio-sys-first-mercury-image-2026-10-18.ded0b972.webp" alt="First image of Mercury by BepiColombo’s science camera">
+One mission, two independent spacecraft. After eight years travelling through the inner Solar System and a months-long sequence of arrival manoeuvres, the ESA/JAXA BepiColombo mission now has two orbiters at Mercury. The European Space Agency’s Mercury Planetary Orbiter (MPO) and the Japan Aerospace Exploration Agency’s Mio orbiter separated from one another on the night of 9 December 2026.  ]]></description>
+                <pubDate>Thu, 10 Dec 2026 10:40:00 +0100</pubDate>
+            </item>
+                    <item>
+                <title><![CDATA[Latest updates: BepiColombo&#039;s arrival at Mercury]]></title>
+                <link>https://www.esa.int/articles/about-us/directorates/science/bepicolombo/latest-updates-bepicolombo-s-arrival-at-mercury</link>
+                <guid isPermaLink="false">dataobject_156543</guid>
+                <description><![CDATA[<img src="https://media.esa.int/legacy/web/images/esa_multimedia/images/2018/03/separation_of_mercury_magnetospheric_orbiter4/17405666-2-eng-GB/208298/image-thumb__208298__fit_large/Separation_of_Mercury_Magnetospheric_Orbiter.70670267.webp" alt="Separation of Mercury Magnetospheric Orbiter">
+After eight years of travelling through the inner Solar System, BepiColombo is arriving at Mercury. This page will show the latest updates throughout the mission&#039;s arrival.]]></description>
+                <pubDate>Thu, 10 Dec 2026 10:00:00 +0100</pubDate>
+            </item>
+                    <item>
+                <title><![CDATA[First images from Roman space telescope unveiled ]]></title>
+                <link>https://www.esa.int/articles/about-us/directorates/science/first-images-from-roman-space-telescope-unveiled</link>
+                <guid isPermaLink="false">dataobject_161719</guid>
+                <description><![CDATA[<img src="https://media.esa.int/global/public/on-demand/image/2026/12/402970/image-thumb__402970__fit_large/carina-4k.12690276.webp" alt="Roman image of Carina Nebula Complex">
+Seven new views from the Nancy Grace Roman Space Telescope showcase the power of rapidly surveying the Universe in high resolution and prove new technologies that ultimately will be used to directly image planets outside our Solar System. ]]></description>
+                <pubDate>Tue, 08 Dec 2026 09:00:00 +0100</pubDate>
+            </item>
+                    <item>
+                <title><![CDATA[BepiColombo orbiters to separate on 9–10 December]]></title>
+                <link>https://www.esa.int/articles/about-us/directorates/science/bepicolombo/bepicolombo-orbiters-to-separate-on-9-10-december</link>
+                <guid isPermaLink="false">dataobject_161689</guid>
+                <description><![CDATA[<img src="https://media.esa.int/legacy/web/images/esa_multimedia/images/2018/03/separation_of_mercury_magnetospheric_orbiter4/17405666-2-eng-GB/208298/image-thumb__208298__fit_large/Separation_of_Mercury_Magnetospheric_Orbiter.70670267.webp" alt="Separation of Mercury Magnetospheric Orbiter">
+After travelling as a single composite spacecraft for the last eight years, the ESA/JAXA BepiColombo mission is ready to become two. On the night of 9 December, the European Space Agency’s Mercury Planetary Orbiter (MPO) and the Japan Aerospace Exploration Agency’s Mio orbiter will separate from one another. This will make BepiColombo the first mission to orbit planet Mercury with two spacecraft at the same time.  ]]></description>
+                <pubDate>Fri, 04 Dec 2026 09:05:56 +0100</pubDate>
+            </item>
+</channel>
+</rss>

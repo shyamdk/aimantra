@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	xmlns:media="http://search.yahoo.com/mrss/" >
+
+<channel>
+	<title>NASA</title>
+	<atom:link href="https://www.nasa.gov/news-release/feed/" rel="self" type="application/rss+xml" />
+	<link>https://www.nasa.gov</link>
+	<description>Official National Aeronautics and Space Administration Website</description>
+	<lastBuildDate>Mon, 14 Dec 2026 05:05:00 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=7.1.5</generator>
+	<item>
+		<title>APOD: 2026 December 14 – Wings of the Seagull Nebula</title>
+		<link>https://science.nasa.gov/image-article/apod/apod-2026-december-14-wings-of-the-seagull-nebula/</link>
+		
+		<dc:creator><![CDATA[]]></dc:creator>
+		<pubDate>Mon, 14 Dec 2026 05:05:00 +0000</pubDate>
+				<category><![CDATA[APOD]]></category>
+		<guid isPermaLink="false">https://science.nasa.gov/image-article/apod/apod-2026-december-14-wings-of-the-seagull-nebula/</guid>
+
+					<description><![CDATA[APOD Science APOD APOD: 2026 December 14 –… Today’s APOD Archive Submissions Index Search Calendar RSS Education About Discuss   APOD Astronomy Picture of the Day Discover the cosmos! Each day a different image or photograph of our fascinating universe is featured, along with a brief explanation written by a professional astronomer. Wings of the [&#8230;]]]></description>
+										
+					
+		
+		
+			</item>
+		<item>
+		<title>Record Heat in California’s Coastal Waters</title>
+		<link>https://science.nasa.gov/earth/earth-observatory/record-heat-in-californias-coastal-waters/</link>
+		
+		<dc:creator><![CDATA[]]></dc:creator>
+		<pubDate>Mon, 14 Dec 2026 05:01:00 +0000</pubDate>
+				<category><![CDATA[Earth Observatory]]></category>
+		<category><![CDATA[El Niño - Southern Oscillation]]></category>
+		<category><![CDATA[Ocean Temperature]]></category>
+		<guid isPermaLink="false">https://science.nasa.gov/earth/earth-observatory/record-heat-in-californias-coastal-waters/</guid>
+
+					<description><![CDATA[El Niño’s arrival in the wake of a prolonged marine heat wave helped drive sea surface temperatures to record highs.]]></description>
+										
+					
+		
+		
+			</item>
+		<item>
+		<title>Kazakhstan Joins Artemis Accords as NASA Reaches Record Signing Year </title>
+		<link>https://www.nasa.gov/news-release/kazakhstan-joins-artemis-accords-as-nasa-reaches-record-signing-year/</link>
+		
+		<dc:creator><![CDATA[Elizabeth Shaw]]></dc:creator>
+		<pubDate>Sun, 13 Dec 2026 16:59:26 +0000</pubDate>
+				<category><![CDATA[Artemis Accords]]></category>
+		<category><![CDATA[Office of International and Interagency Relations (OIIR)]]></category>
+		<guid isPermaLink="false">https://www.nasa.gov/?post_type=press-release&#038;p=1072836</guid>
+
+					<description><![CDATA[The Republic of Kazakhstan became the 79th signatory to the Artemis Accords Sunday, expanding the coalition of like-minded nations working alongside the United States to advance safe and transparent space exploration. This signature brought the number of countries joining the Artemis Accords in 2026 to a record 20, the most in a single year.&#160; Kazakhstan [&#8230;]]]></description>
+										
+					
+		
+		
+			</item>
+</channel>
+</rss>

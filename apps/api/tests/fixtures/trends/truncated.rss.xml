@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?xml-stylesheet href="/css/rss.xsl" type="text/xsl"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+    <!-- 
+        If you're seeing this, you've clicked on a link for ESA's RSS feeds. 
+        This file is not meant to be read by a Web browser directly. 
+        Instead you're meant to copy the URL for the file, and paste it into your favorite RSS reader.
+    -->
+
+    <channel>
+        <title>Space Science</title>
+        <description>Space Science</description>
+                    <link>https://www.esa.int/search?subjects=2408</link>
+        
+        <atom:link href="https://www.esa.int/rss/science.en.rss" rel="self" type="application/rss+xml" />
+        <pubDate>Mon, 14 Dec 2026 01:01:04 +0100</pubDate>
+        <lastBuildDate>Mon, 14 Dec 2026 01:01:04 +0100</lastBuildDate>
+        <docs>http://blogs.law.harvard.edu/tech/rss</docs> 
+
+        <category>space</category>
+        <language>en</language>
+
+        <ttl>600</ttl>
+        <copyright>Copyright European Space Agency</copyright>
+        <managingEditor>rss@esa.int (ESA rss manager)</managingEditor>
+
+                    <item>
+                <title><![CDATA[Arrival: BepiColombo becomes first two-spacecraft mission at Mercury]]></title>
+                <link>https://www.esa.int/articles/about-us/directorates/science/bepicolombo/arrival-bepicolombo-becomes-first-two-spacecraft-mission-at-mercury</link>
+                <guid isPermaLink="false">dataobject_161735</g

@@ -51,6 +51,9 @@ def test_database(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
     get_settings.cache_clear()
     get_engine.cache_clear()
     yield TEST_URL
+    from aimantra.core import queue
+
+    queue.close()
     get_engine().dispose()
     with psycopg.connect(_admin_url(TEST_URL), autocommit=True) as conn:
         conn.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(name)))
@@ -59,18 +62,21 @@ def test_database(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
 # ---------------------------------------------------------------- identity (F1) fixtures
 
 IDENTITY_TABLES = "audit_events, sessions, login_links, invites, users"
+CONTENT_TABLES = "story_items, stories, raw_items, trend_sources, channels, feature_flags"
 
 
 @pytest.fixture
 def db() -> Iterator[Session]:
-    """Migrated database: empty identity tables, the seeded channel, approval rule back on."""
+    """Migrated database: empty identity tables and job queue, the seeded channel and trend sources,
+    approval rule back on."""
     from aimantra.core import migrate
     from aimantra.core.db import get_engine, session_factory
 
     migrate.upgrade()
     with get_engine().begin() as conn:
-        conn.execute(text("TRUNCATE channels, feature_flags"))
-    migrate.apply_seeds()  # a fresh copy of the seeded channel for every test
+        conn.execute(text(f"TRUNCATE {CONTENT_TABLES} CASCADE"))
+        conn.execute(text("TRUNCATE procrastinate_jobs CASCADE"))
+    migrate.apply_seeds()  # fresh copies of the seeded channel and sources for every test
     with get_engine().begin() as conn:
         conn.execute(text(f"TRUNCATE {IDENTITY_TABLES} CASCADE"))
         conn.execute(text("UPDATE team_settings SET approval_rule_enabled = true"))

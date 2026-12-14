@@ -12,7 +12,7 @@ from aimantra.core.logging import configure_logging, get_logger
 
 app = procrastinate.App(
     connector=procrastinate.PsycopgConnector(conninfo=get_settings().libpq_url),
-    import_paths=["aimantra.worker"],
+    import_paths=["aimantra.worker", "aimantra.trends.jobs"],
 )
 
 

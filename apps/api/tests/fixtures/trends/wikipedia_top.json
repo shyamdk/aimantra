@@ -1,0 +1,363 @@
+{
+ "items": [
+  {
+   "project": "en.wikipedia",
+   "access": "all-access",
+   "year": "2026",
+   "month": "12",
+   "day": "13",
+   "articles": [
+    {
+     "article": "Main_Page",
+     "views": 3412853,
+     "rank": 1
+    },
+    {
+     "article": "Lee_Majors",
+     "views": 735726,
+     "rank": 2
+    },
+    {
+     "article": "Special:Search",
+     "views": 638885,
+     "rank": 3
+    },
+    {
+     "article": "Wikipedia:Featured_pictures",
+     "views": 544320,
+     "rank": 4
+    },
+    {
+     "article": "Killing_of_JonBen\u00e9t_Ramsey",
+     "views": 305916,
+     "rank": 5
+    },
+    {
+     "article": "UFC_335",
+     "views": 211554,
+     "rank": 6
+    },
+    {
+     "article": ".xxx",
+     "views": 155161,
+     "rank": 7
+    },
+    {
+     "article": "Deen_Castronovo",
+     "views": 150053,
+     "rank": 8
+    },
+    {
+     "article": "Deaths_in_2026",
+     "views": 149864,
+     "rank": 9
+    },
+    {
+     "article": "Killing_of_Jacky_Jie_Cai_Liang",
+     "views": 137892,
+     "rank": 10
+    },
+    {
+     "article": "Avengers:_Doomsday",
+     "views": 134678,
+     "rank": 11
+    },
+    {
+     "article": "Diego_Lopes_(fighter)",
+     "views": 131677,
+     "rank": 12
+    },
+    {
+     "article": "Dick_Van_Dyke",
+     "views": 130299,
+     "rank": 13
+    },
+    {
+     "article": "Farrah_Fawcett",
+     "views": 105455,
+     "rank": 14
+    },
+    {
+     "article": "Karen_Velez",
+     "views": 104816,
+     "rank": 15
+    },
+    {
+     "article": "Ansel_Adams",
+     "views": 101411,
+     "rank": 16
+    },
+    {
+     "article": "Ramayana_(2026_film)",
+     "views": 100676,
+     "rank": 17
+    },
+    {
+     "article": "Patsy_Ramsey",
+     "views": 100486,
+     "rank": 18
+    },
+    {
+     "article": "Jake_Lang",
+     "views": 99408,
+     "rank": 19
+    },
+    {
+     "article": "John_Bennett_Ramsey",
+     "views": 95503,
+     "rank": 20
+    },
+    {
+     "article": "Slayyyter",
+     "views": 93621,
+     "rank": 21
+    },
+    {
+     "article": "XXX",
+     "views": 90320,
+     "rank": 22
+    },
+    {
+     "article": "Eetha",
+     "views": 90067,
+     "rank": 23
+    },
+    {
+     "article": "Alex_Pereira",
+     "views": 82706,
+     "rank": 24
+    },
+    {
+     "article": "Jeremiah_Smith_(American_football)",
+     "views": 77831,
+     "rank": 25
+    },
+    {
+     "article": "List_of_highest-grossing_Indian_films",
+     "views": 75929,
+     "rank": 26
+    },
+    {
+     "article": "Gadi_Eisenkot",
+     "views": 75626,
+     "rank": 27
+    },
+    {
+     "article": "Virat_Kohli",
+     "views": 72817,
+     "rank": 28
+    },
+    {
+     "article": "2026_Milwaukee_Islamic_Dawa_Center_shooting",
+     "views": 72442,
+     "rank": 29
+    },
+    {
+     "article": "Charles_Oliveira",
+     "views": 68881,
+     "rank": 30
+    },
+    {
+     "article": "2027_PDC_World_Darts_Championship",
+     "views": 67886,
+     "rank": 31
+    },
+    {
+     "article": "Anthony_Joshua",
+     "views": 66513,
+     "rank": 32
+    },
+    {
+     "article": "NXT_TLC:_Tables,_Ladders_&_Chairs_(2026)",
+     "views": 66396,
+     "rank": 33
+    },
+    {
+     "article": "Kelsey_Grammer",
+     "views": 62461,
+     "rank": 34
+    },
+    {
+     "article": "Elizabeth_Holmes",
+     "views": 62120,
+     "rank": 35
+    },
+    {
+     "article": "Sergei_Pavlovich",
+     "views": 60607,
+     "rank": 36
+    },
+    {
+     "article": "Cameron_Diaz",
+     "views": 58682,
+     "rank": 37
+    },
+    {
+     "article": "Dune:_Part_Three",
+     "views": 57366,
+     "rank": 38
+    },
+    {
+     "article": "Ujjwal_Nikam",
+     "views": 56085,
+     "rank": 39
+    },
+    {
+     "article": "Maatrubhumi:_May_War_Rest_in_Peace",
+     "views": 55794,
+     "rank": 40
+    },
+    {
+     "article": "Tyson_Fury",
+     "views": 54251,
+     "rank": 41
+    },
+    {
+     "article": "Don_McLean",
+     "views": 54149,
+     "rank": 42
+    },
+    {
+     "article": "Rick_Sanchez",
+     "views": 53627,
+     "rank": 43
+    },
+    {
+     "article": "Grand_Theft_Auto_VI",
+     "views": 51416,
+     "rank": 44
+    },
+    {
+     "article": "Robert_De_Niro",
+     "views": 50339,
+     "rank": 45
+    },
+    {
+     "article": "List_of_Heisman_Trophy_winners",
+     "views": 50117,
+     "rank": 46
+    },
+    {
+     "article": "Macaulay_Culkin",
+     "views": 49166,
+     "rank": 47
+    },
+    {
+     "article": "Portal:Current_events",
+     "views": 48816,
+     "rank": 48
+    },
+    {
+     "article": "Anna's_Archive",
+     "views": 48751,
+     "rank": 49
+    },
+    {
+     "article": "Justin_Timberlake",
+     "views": 48628,
+     "rank": 50
+    },
+    {
+     "article": "Jessica_Lange",
+     "views": 48472,
+     "rank": 51
+    },
+    {
+     "article": "Paul_Martin",
+     "views": 47922,
+     "rank": 52
+    },
+    {
+     "article": "Benjamin_Netanyahu",
+     "views": 47695,
+     "rank": 53
+    },
+    {
+     "article": "List_of_Marvel_Cinematic_Universe_films",
+     "views": 47204,
+     "rank": 54
+    },
+    {
+     "article": "You_Can_See_Everything",
+     "views": 47056,
+     "rank": 55
+    },
+    {
+     "article": "Al_Leong",
+     "views": 45673,
+     "rank": 56
+    },
+    {
+     "article": "Bigg_Boss_(Hindi_TV_series)_season_20",
+     "views": 45577,
+     "rank": 57
+    },
+    {
+     "article": "George_Michael",
+     "views": 44977,
+     "rank": 58
+    },
+    {
+     "article": "Lindsay_Wagner",
+     "views": 44828,
+     "rank": 59
+    },
+    {
+     "article": "Punch_the_Monkey",
+     "views": 43842,
+     "rank": 60
+    },
+    {
+     "article": "Wrestlepalooza_(2026)",
+     "views": 43823,
+     "rank": 61
+    },
+    {
+     "article": "The_Hunger_Games:_Sunrise_on_the_Reaping",
+     "views": 42554,
+     "rank": 62
+    },
+    {
+     "article": "Manni_L._Perez",
+     "views": 42287,
+     "rank": 63
+    },
+    {
+     "article": "Chen_Le-han",
+     "views": 40807,
+     "rank": 64
+    },
+    {
+     "article": "Bad_Day_(2026_film)",
+     "views": 40109,
+     "rank": 65
+    },
+    {
+     "article": "Mckenna_Grace",
+     "views": 39853,
+     "rank": 66
+    },
+    {
+     "article": "2026_Bari\u010d_explosion",
+     "views": 39385,
+     "rank": 67
+    },
+    {
+     "article": "Dune_(2021_film)",
+     "views": 39164,
+     "rank": 68
+    },
+    {
+     "article": "John_Doe_(film)",
+     "views": 38830,
+     "rank": 69
+    },
+    {
+     "article": "The_Murder_of_JonBen\u00e9t_Ramsey",
+     "views": 38702,
+     "rank": 70
+    }
+   ]
+  }
+ ]
+}
