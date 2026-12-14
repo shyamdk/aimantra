@@ -7,10 +7,14 @@ from collections.abc import Awaitable, Callable
 
 import structlog
 from fastapi import FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from aimantra import __version__
+from aimantra.channels.routes import router as channel_router
 from aimantra.core.config import get_settings
+from aimantra.core.errors import AppError
+from aimantra.core.flags import router as flags_router
 from aimantra.core.health import router as health_router
 from aimantra.core.logging import configure_logging, get_logger
 from aimantra.identity.routes import router as identity_router
@@ -18,7 +22,7 @@ from aimantra.identity.service import IdentityError
 
 ERROR_STATUS = {"not_found": 404, "exists": 409, "last_owner": 409}
 # Every router the app serves. The role-matrix test walks this list (docs/05 F1).
-ROUTERS = (health_router, identity_router)
+ROUTERS = (health_router, identity_router, channel_router, flags_router)
 
 
 def create_app() -> FastAPI:
@@ -48,9 +52,34 @@ def create_app() -> FastAPI:
             {"detail": str(exc), "code": exc.code}, status_code=ERROR_STATUS.get(exc.code, 400)
         )
 
+    @app.exception_handler(AppError)
+    async def app_error(_request: Request, exc: AppError) -> JSONResponse:
+        return JSONResponse({"detail": str(exc), "code": exc.code}, status_code=exc.status)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
+        errors = field_errors(exc)
+        first = errors[0]
+        detail = f"{first['field'] or 'Request'}: {first['message']}" if errors else "Invalid request."
+        if len(errors) > 1:
+            detail += f" (and {len(errors) - 1} more)"
+        return JSONResponse({"detail": detail, "errors": errors}, status_code=422)
+
     for router in ROUTERS:
         app.include_router(router)
     return app
+
+
+def field_errors(exc: RequestValidationError) -> list[dict[str, str]]:
+    """Pydantic errors as {field, message}, e.g. style_defaults.colours.primary: must be a colour."""
+    out = []
+    for e in exc.errors():
+        loc = [str(p) for p in e.get("loc", ()) if p not in ("body", "query", "path")]
+        msg = str(e.get("msg", "invalid")).removeprefix("Value error, ")
+        if e.get("type") == "string_pattern_mismatch" and "#" in str(e.get("ctx", {}).get("pattern", "")):
+            msg = "must be a colour like #1a2b3c"
+        out.append({"field": ".".join(loc), "message": msg})
+    return out
 
 
 app = create_app()

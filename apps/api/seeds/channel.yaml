@@ -1,0 +1,64 @@
+# The first channel profile, created as a DRAFT by `aimantra-migrate upgrade` only when no channel exists.
+# After that, the profile is edited in Settings → Channel and this file is never read again.
+# Recommended launch channel (docs/01 §5, D5). Every field is checked against channels/schemas.py.
+
+name: "Wait, What?!"
+niche: Science, space, robotics, inventions and surprising facts, explained in under a minute.
+audience: >-
+  Curious teens and adults (roughly 14–35) in India and worldwide who like "huh, I never knew that"
+  moments; mostly watching on phones, often without sound at first.
+tone: >-
+  Curious, playful and clear. Start with the surprising bit, explain it simply with one vivid analogy,
+  and end with a twist or a question. Light humour, never mocking. Facts first: no hype, no clickbait
+  that the video doesn't pay off.
+
+pillars:
+  - Space and astronomy
+  - Everyday science
+  - Robots and AI
+  - Inventions and how things work
+  - Amazing animals and nature
+  - Human body and brain
+
+banned_topics:
+  - Politics, elections and political figures
+  - Religion and religious figures
+  - Graphic violence, war footage and disasters with casualties
+  - Medical advice or treatments
+  - Financial or investment advice
+  - Conspiracy theories, except to debunk them with sources
+  - Sexual content
+  - Tragedies involving named private individuals
+
+style_defaults:
+  visual_style: stick_figure
+  caption_style: word_highlight
+  colours:
+    primary: "#ffcc00"
+    accent: "#ff4f79"
+    background: "#101828"
+    text: "#ffffff"
+  fonts:
+    heading: Bebas Neue
+    body: Inter
+  music_mood: curious
+  illustrated_style_prompt: ""
+  watermark: "Wait, What?!"
+
+# chosen in F8 (voice provider spike); leave empty until then
+voice_id: ""
+
+pronunciations:
+  - word: ISRO
+    say: is-roh
+  - word: NASA
+    say: na-sah
+  - word: CERN
+    say: sern
+  - word: JWST
+    say: J W S T
+  - word: Chandrayaan
+    say: chun-dra-yaan
+
+target_seconds: 60
+language: en

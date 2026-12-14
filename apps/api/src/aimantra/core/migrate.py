@@ -49,11 +49,26 @@ def apply_job_schema() -> bool:
     return True
 
 
+def apply_seeds() -> dict[str, object]:
+    """Starting data that must exist: the first channel (from seeds/channel.yaml) and a row per
+    declared feature flag. Never overwrites existing rows."""
+    from aimantra.channels.service import seed_if_empty
+    from aimantra.core import flags
+    from aimantra.core.db import session_factory
+
+    with session_factory()() as db:
+        seeded = seed_if_empty(db)
+        added = flags.sync(db)
+        db.commit()
+    return {"channel_seeded": seeded, "flags_added": added}
+
+
 def upgrade() -> None:
     log = get_logger("migrate")
     command.upgrade(alembic_config(), "head")
     applied = apply_job_schema()
-    log.info("migrations_applied", revision=current_revision(), job_schema_applied=applied)
+    seeds = apply_seeds()
+    log.info("migrations_applied", revision=current_revision(), job_schema_applied=applied, **seeds)
 
 
 def main() -> None:
