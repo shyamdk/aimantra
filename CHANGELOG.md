@@ -4,6 +4,8 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-14
+
 ### Added
 - F2 channel profile: Settings → Channel edits name, niche, audience, tone, pillars, banned topics, default
   visual style, caption style, colours and fonts (with a preview), voice, music mood, pronunciations and target
