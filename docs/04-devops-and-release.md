@@ -19,7 +19,7 @@ Ports: dev uses 3000 (web) and 8000 (API); studio uses 3100 and 8100, so both ca
 
 ## 2. Repository and branches
 
-- **Host:** a private GitHub repository (needed for CI). The working name can change later without renaming the repository.
+- **Host:** the GitHub repository `shyamdk/aimantra`, **public for now** (decision D23). Everything committed is visible to anyone, so secrets live only in `.env.*` files (git-ignored) and the gitleaks hook and CI scan block keys. The working name can change later without renaming the repository.
 - **Trunk-based:** `main` is always releasable. One short-lived branch per feature or fix: `feat/F04-topic-inbox`, `fix/F04-score-nulls`.
 - **Commits:** Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`, `test:`), referencing the feature ID, for example `feat(F04): add score breakdown endpoint`.
 - **Pull requests:** every feature goes through a PR so CI runs and the diff is reviewed, by a second person when one is available. Squash-merge.
