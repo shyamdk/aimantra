@@ -1,13 +1,7 @@
-import { Placeholder } from "@/components/Placeholder";
-import { TeamSettings } from "@/components/TeamSettings";
+import { ChannelForm } from "@/components/ChannelForm";
 
-export const metadata = { title: "Settings" };
+export const metadata = { title: "Channel · Settings" };
 
-export default function SettingsPage() {
-  return (
-    <div className="space-y-10">
-      <Placeholder href="/settings" />
-      <TeamSettings />
-    </div>
-  );
+export default function ChannelSettingsPage() {
+  return <ChannelForm />;
 }

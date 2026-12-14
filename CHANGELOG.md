@@ -4,6 +4,15 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+### Added
+- F2 channel profile: Settings → Channel edits name, niche, audience, tone, pillars, banned topics, default
+  visual style, caption style, colours and fonts (with a preview), voice, music mood, pronunciations and target
+  length; draft/active status; stale saves are refused; every change is in the activity log. The first channel,
+  "Wait, What?!", is seeded as a draft from `apps/api/seeds/channel.yaml`.
+- Feature flags (Settings → Feature flags), declared in code and off by default; the Owner switches them.
+- Settings is split into Channel, Team and Feature flags tabs.
+- Validation errors name the field and say what's wrong in plain words.
+
 ## [0.2.0] - 2026-12-14
 
 ### Added

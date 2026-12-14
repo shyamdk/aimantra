@@ -63,11 +63,14 @@ IDENTITY_TABLES = "audit_events, sessions, login_links, invites, users"
 
 @pytest.fixture
 def db() -> Iterator[Session]:
-    """Migrated database with empty identity tables (team_settings reset to its default)."""
+    """Migrated database: empty identity tables, the seeded channel, approval rule back on."""
     from aimantra.core import migrate
     from aimantra.core.db import get_engine, session_factory
 
     migrate.upgrade()
+    with get_engine().begin() as conn:
+        conn.execute(text("TRUNCATE channels, feature_flags"))
+    migrate.apply_seeds()  # a fresh copy of the seeded channel for every test
     with get_engine().begin() as conn:
         conn.execute(text(f"TRUNCATE {IDENTITY_TABLES} CASCADE"))
         conn.execute(text("UPDATE team_settings SET approval_rule_enabled = true"))

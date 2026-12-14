@@ -14,7 +14,9 @@ class Permission(enum.StrEnum):
     team_manage = "team.manage"  # People screen: invite, change role, disable, revoke sessions
     activity_view = "activity.view"
     settings_view = "settings.view"
-    settings_manage = "settings.manage"  # approval rule, budget cap, API keys
+    settings_manage = "settings.manage"  # approval rule, budget cap, API keys, feature flags
+    channel_view = "channel.view"
+    channel_manage = "channel.manage"  # edit the channel profile (F2)
 
 
 _EVERYONE = frozenset(Role)
@@ -25,6 +27,8 @@ ROLE_PERMISSIONS: dict[Permission, frozenset[Role]] = {
     Permission.activity_view: _EVERYONE,
     Permission.settings_view: _EVERYONE,
     Permission.settings_manage: frozenset({Role.owner}),
+    Permission.channel_view: _EVERYONE,
+    Permission.channel_manage: frozenset({Role.owner}),
 }
 
 
