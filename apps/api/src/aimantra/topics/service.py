@@ -27,6 +27,7 @@ from aimantra.editorial.models import ContentItem, ItemStatus
 from aimantra.identity.models import User
 from aimantra.identity.service import record
 from aimantra.providers import llm
+from aimantra.research import service as research
 from aimantra.safety import service as safety
 from aimantra.topics.models import TopicPrompt
 from aimantra.topics.schemas import (
@@ -380,8 +381,9 @@ def _screen_text(db: Session, s: Story) -> str:
 
 
 def generate(db: Session, *, actor: User, story_id: uuid.UUID) -> tuple[ContentItem | None, safety.Outcome]:
-    """Screen the topic as it stands now and, unless blocked, create its video at "Idea". The caller
-    commits either way, so the check and its cost are kept even when blocked."""
+    """Screen the topic as it stands now and, unless blocked, create its video and its first research
+    pack (status "Research"). The caller commits either way, so the check and its cost are kept even
+    when blocked, and then queues the research job."""
     s = _story(db, story_id)
     if s.status == StoryStatus.rejected:
         raise AppError(409, "rejected", "This topic was rejected; move it back before generating.")
@@ -414,7 +416,6 @@ def generate(db: Session, *, actor: User, story_id: uuid.UUID) -> tuple[ContentI
     db.add(item)
     s.status = StoryStatus.picked
     db.flush()
-    # The job chain (research → script → Script review) starts here once F5 and F6 exist.
     record(
         db,
         "video.created",
@@ -423,6 +424,7 @@ def generate(db: Session, *, actor: User, story_id: uuid.UUID) -> tuple[ContentI
         subject_id=item.id,
         data={"title": title, "story_id": str(s.id), "origin": s.origin.value, "safety": verdict.decision},
     )
+    research.start(db, actor=actor, item=item)  # the chain: research (F5) → script (F6) → Script review
     return item, verdict
 
 

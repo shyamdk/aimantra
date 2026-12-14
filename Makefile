@@ -6,7 +6,7 @@ NODE := source $(S)/lib.sh && use_node22 &&
 API := cd apps/api &&
 DEVENV := set -a && source .env.dev && set +a &&
 
-.PHONY: help setup dev dev-db dev-down test test-api test-web test-renderer lint types format eval \
+.PHONY: help setup dev dev-db dev-down test test-api test-web test-renderer lint types format eval eval-research \
         migration migrate images release rollback studio-up studio-down studio-logs backup restore \
         restore-test smoke clean-media backup-schedule create-owner login-link tunnel-up tunnel-down \
         tunnel-status tunnel-logs
@@ -51,6 +51,9 @@ format: ## auto-format all code
 
 eval: ## live evals (Claude calls are paid; asks first): make eval [MODELS=claude:claude-haiku-5-5,ollama:gpt-oss:20b]
 	$(DEVENV) $(API) uv run python ../../evals/run.py --live --models "$(or $(MODELS),claude:claude-haiku-5-5)"
+
+eval-research: ## live research evals on Opus with web search (about ₹45 a case; asks first)
+	$(DEVENV) $(API) uv run python ../../evals/run.py --live --suite research --models "$(or $(MODELS),claude:claude-opus-5-5)" --gate "$(or $(MODELS),claude:claude-opus-5-5)"
 
 eval-offline: ## grade recorded eval answers (no network, no cost; what CI runs)
 	python3 evals/run.py --offline

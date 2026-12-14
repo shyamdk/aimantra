@@ -94,12 +94,46 @@ def brief(system: str, user: str) -> BaseModel:
     )
 
 
+def research(system: str, user: str) -> BaseModel:
+    """Claims that exercise the rules: one with two publishers (verified), one marked verified whose two
+    sources share a publisher (becomes single-source), one disputed, and one with no source (dropped)."""
+    from aimantra.research.schemas import AIClaim, AISource, ResearchOut
+
+    title = re.search(r"Title: (.*)", user)
+    topic = title.group(1) if title else "the topic"
+
+    def src(url: str, pub: str) -> AISource:
+        return AISource(url=url, publisher=pub, published_at="2026-12-01", quote="A short quote.")
+
+    nasa, bbc = src("https://www.nasa.gov/news/a", "NASA"), src("https://www.bbc.co.uk/news/b", "BBC")
+    science = src("https://science.nasa.gov/b", "NASA")
+    reuters, ap = src("https://www.reuters.com/c", "Reuters"), src("https://apnews.com/d", "AP")
+    claims = [
+        ("The mission launched on 1 December 2026.", "date", "verified", "", [nasa, bbc]),
+        ("It carries 12 instruments.", "number", "verified", "", [nasa, science]),
+        (
+            "It cost 2 billion dollars.",
+            "number",
+            "disputed",
+            "Reports give 1.8 and 2 billion.",
+            [reuters, ap],
+        ),
+        ("Unsourced rumour.", "fact", "single_source", "", []),
+    ]
+    return ResearchOut(
+        summary=f"What is known about {topic}.",
+        claims=[AIClaim(text=t, kind=k, status=st, notes=n, sources=ss) for t, k, st, n, ss in claims],  # type: ignore[arg-type]
+        open_questions=["When does it reach orbit?"],
+    )
+
+
 @dataclass
 class Call:
     schema: str
     system: str
     user: str
     model: str
+    tools: tuple[str, ...] = ()
 
 
 @dataclass
@@ -107,6 +141,7 @@ class FakeLLM:
     name: str = "claude"
     calls: list[Call] = field(default_factory=list)
     responders: dict[str, Responder] = field(default_factory=dict)
+    usage: dict[str, Usage] = field(default_factory=dict)  # per schema name; USAGE otherwise
 
     def __post_init__(self) -> None:
         self.responders = {
@@ -114,6 +149,7 @@ class FakeLLM:
             "StoryBatchScores": scores,
             "SameStoryAnswers": same,
             "TopicBriefOut": brief,
+            "ResearchOut": research,
             **self.responders,
         }
 
@@ -124,9 +160,17 @@ class FakeLLM:
         return [c.schema for c in self.calls]
 
     def generate_structured(
-        self, *, system: str, user: str, schema: type[T], model: str, effort: str
+        self,
+        *,
+        system: str,
+        user: str,
+        schema: type[T],
+        model: str,
+        effort: str,
+        tools: tuple[str, ...] = (),
+        max_tokens: int | None = None,
     ) -> LLMResult[T]:
-        self.calls.append(Call(schema.__name__, system, user, model))
+        self.calls.append(Call(schema.__name__, system, user, model, tools))
         fn = self.responders.get(schema.__name__)
         if fn is None:
             raise LLMError(f"fake has no answer for {schema.__name__}")
@@ -135,7 +179,7 @@ class FakeLLM:
             parsed=schema.model_validate(parsed.model_dump()),
             provider=self.name,
             model=model,
-            usage=USAGE,
+            usage=self.usage.get(schema.__name__, USAGE),
             latency_ms=1,
         )
 

@@ -12,6 +12,8 @@ from aimantra.core.errors import AppError
 from aimantra.identity.deps import DB, require
 from aimantra.identity.permissions import Permission
 from aimantra.identity.service import Current
+from aimantra.research import routes as research_routes
+from aimantra.research import service as research_service
 from aimantra.topics import service
 from aimantra.topics.schemas import (
     Brief,
@@ -71,6 +73,9 @@ def generate(story_id: uuid.UUID, db: DB, cur: Actor) -> TopicOut:
     db.commit()  # the safety check and its cost are kept, blocked or not
     if item is None:
         raise AppError(409, "safety_block", f"Blocked by the safety check: {verdict.reason}")
+    pack = research_service.latest_pack(db, item.id)
+    if pack is not None:
+        research_routes.queue_pack(pack.id)
     return service.topic(db, story_id)
 
 

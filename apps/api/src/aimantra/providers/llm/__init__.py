@@ -69,11 +69,12 @@ def _routes() -> dict[str, Any]:
     return costs.llm_config()
 
 
-def route_for(task: str) -> dict[str, str]:
+def route_for(task: str) -> dict[str, Any]:
     cfg = _routes()
     r = dict(cfg["routes"][task])
     if task in cfg.get("claude_only", []) and r["provider"] != "claude":
-        r = dict(cfg["claude_fallback"])  # safety checks can't be moved off Claude by config
+        # safety checks and research can't be moved off Claude by config
+        r = dict(cfg.get("claude_defaults", {}).get(task, cfg["claude_fallback"]))
     return r
 
 
@@ -84,6 +85,30 @@ def _record(db: Session, **kw: Any) -> Decimal:
         entry = costs.record(ledger, **kw)
         ledger.commit()
         return entry.cost_inr
+
+
+def _record_usage(
+    db: Session, provider: str, model: str, usage: Usage, attempts: list[tuple[str, Usage]], **kw: Any
+) -> Decimal:
+    """One row per model that ran (a server-side refusal fallback can add a second model)."""
+    parts = attempts or [(model, usage)]
+    return sum(
+        (
+            _record(
+                db,
+                provider=provider,
+                model=m,
+                input_tokens=u.input_tokens,
+                output_tokens=u.output_tokens,
+                cache_write_tokens=u.cache_write_tokens,
+                cache_read_tokens=u.cache_read_tokens,
+                web_searches=u.web_searches,
+                **kw,
+            )
+            for m, u in parts
+        ),
+        Decimal(0),
+    )
 
 
 def run(
@@ -122,37 +147,25 @@ def run(
         )
         try:
             result = provider.generate_structured(
-                system=system, user=user_text, schema=schema, model=r["model"], effort=r.get("effort", "low")
+                system=system,
+                user=user_text,
+                schema=schema,
+                model=r["model"],
+                effort=r.get("effort", "low"),
+                tools=tuple(r.get("tools", ())),
+                max_tokens=r.get("max_tokens"),
             )
         except LLMError as e:
             usage: Usage = getattr(e, "usage", Usage())
-            spent += _record(
-                db,
-                provider=r["provider"],
-                model=r["model"],
-                ok=False,
-                input_tokens=usage.input_tokens,
-                output_tokens=usage.output_tokens,
-                cache_write_tokens=usage.cache_write_tokens,
-                cache_read_tokens=usage.cache_read_tokens,
-                **record,
+            spent += _record_usage(
+                db, r["provider"], r["model"], usage, getattr(e, "attempts", []), ok=False, **record
             )
             last = e
             if isinstance(e, Refused):
                 raise
             notes.append(f"{r['provider']}:{r['model']} failed ({e}); fell back")
             continue
-        u = result.usage
-        spent += _record(
-            db,
-            provider=result.provider,
-            model=result.model,
-            input_tokens=u.input_tokens,
-            output_tokens=u.output_tokens,
-            cache_write_tokens=u.cache_write_tokens,
-            cache_read_tokens=u.cache_read_tokens,
-            **record,
-        )
+        spent += _record_usage(db, result.provider, result.model, result.usage, result.attempts, **record)
         result.prompt_version, result.task, result.notes, result.cost_inr = prompt.version, task, notes, spent
         return result
     raise last or LLMError(f"no model answered for {task}")

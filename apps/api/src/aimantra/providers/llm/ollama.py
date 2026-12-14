@@ -25,8 +25,18 @@ class OllamaProvider:
         self.client = httpx.Client(timeout=TIMEOUT, transport=transport, trust_env=False)
 
     def generate_structured(
-        self, *, system: str, user: str, schema: type[T], model: str, effort: str
+        self,
+        *,
+        system: str,
+        user: str,
+        schema: type[T],
+        model: str,
+        effort: str,
+        tools: tuple[str, ...] = (),
+        max_tokens: int | None = None,
     ) -> LLMResult[T]:
+        if tools:
+            raise LLMError("local models can't search or fetch the web")
         body: dict[str, Any] = {
             "model": model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],

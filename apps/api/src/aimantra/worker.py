@@ -13,7 +13,12 @@ from aimantra.core.logging import configure_logging, get_logger
 
 app = procrastinate.App(
     connector=procrastinate.PsycopgConnector(conninfo=get_settings().libpq_url),
-    import_paths=["aimantra.worker", "aimantra.trends.jobs", "aimantra.topics.jobs"],
+    import_paths=[
+        "aimantra.worker",
+        "aimantra.trends.jobs",
+        "aimantra.topics.jobs",
+        "aimantra.research.jobs",
+    ],
 )
 configure_logging(get_settings().log_level, get_settings().log_json)  # every task logs the same way
 

@@ -1,13 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { formatWhen } from "@/lib/format";
 import { api } from "@/lib/session";
 import { ITEM_STATUS_LABEL, SAFETY_LABEL, type Video } from "@/lib/topics";
 
-/** Videos (F4 part): every video started with Generate, labelled by where it came from. F6 turns
- * this into the board with columns, assignees and versions. */
+/** Videos: every video started with Generate, labelled by where it came from; each opens its research
+ * (F5). F6 turns this into the board with columns, assignees and versions. */
 export function Videos() {
   const [videos, setVideos] = useState<Video[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +26,7 @@ export function Videos() {
           Videos
         </h1>
         <p className="text-sm text-zinc-600">
-          Ideas started from Topics. Research and scripts start automatically once those steps ship (F5, F6).
+          Videos started from Topics. Research starts by itself; open a video to check its claims and sources.
         </p>
       </div>
       {error ? (
@@ -42,7 +43,9 @@ export function Videos() {
             className="flex flex-wrap items-center justify-between gap-2 rounded border border-zinc-200 p-3"
           >
             <div>
-              <p className="font-medium">{v.working_title}</p>
+              <Link href={`/videos/${v.id}`} className="font-medium hover:underline">
+                {v.working_title}
+              </Link>
               <p className="text-xs text-zinc-500">
                 Started by {v.created_by_name} · {formatWhen(v.created_at)}
                 {v.safety_status && v.safety_status !== "pass" ? ` · ${SAFETY_LABEL[v.safety_status]}` : null}

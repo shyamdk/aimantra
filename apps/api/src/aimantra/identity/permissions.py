@@ -23,6 +23,8 @@ class Permission(enum.StrEnum):
     stories_view = "stories.view"
     stories_act = "stories.act"  # shortlist, reject, pick, edit a brief, start from a prompt, Generate (F4)
     videos_view = "videos.view"
+    research_view = "research.view"
+    research_edit = "research.edit"  # run, cancel, add, edit or remove claims (F5)
 
 
 _EVERYONE = frozenset(Role)
@@ -41,6 +43,8 @@ ROLE_PERMISSIONS: dict[Permission, frozenset[Role]] = {
     Permission.stories_view: _EVERYONE,
     Permission.stories_act: _EVERYONE,  # docs/02 F4: anyone on the team can start a video
     Permission.videos_view: _EVERYONE,
+    Permission.research_view: _EVERYONE,
+    Permission.research_edit: _EVERYONE,  # docs/02 §3: Editors and Reviewers research; Owners do everything
 }
 
 
