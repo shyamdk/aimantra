@@ -40,6 +40,8 @@ class OllamaProvider:
         started = time.monotonic()
         try:
             r = self.client.post(f"{self.base_url}/api/chat", json=body)
+        except httpx.TimeoutException as e:
+            raise LLMError(f"{model} took longer than {TIMEOUT.read:.0f} s to answer") from e
         except httpx.HTTPError as e:
             raise LLMError(f"local model server unreachable at {self.base_url}") from e
         if r.status_code != 200:

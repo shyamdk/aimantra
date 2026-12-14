@@ -152,6 +152,14 @@ def test_ollama_unreachable_is_an_llm_error() -> None:
     assert _ollama(down).available() == []
 
 
+def test_ollama_timeout_says_so() -> None:
+    def slow(request: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("slow")
+
+    with pytest.raises(LLMError, match="took longer than 300 s"):
+        _ollama(slow).generate_structured(system="s", user="u", schema=Answer, model="m", effort="low")
+
+
 def test_prompts_load_the_newest_version_without_front_matter() -> None:
     for task in ("safety_screen", "score_stories", "same_story", "topic_brief"):
         p = load_prompt(task)
