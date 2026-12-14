@@ -62,7 +62,11 @@ def test_role_change_is_logged(login: Login, make_user: MakeUser, db: Session) -
     r = owner.patch(f"/api/people/{person.id}", json={"role": "reviewer"})
     assert r.json()["role"] == "reviewer"
     ev = db.scalar(select(AuditEvent).where(AuditEvent.action == "user.role_changed"))
-    assert ev is not None and ev.actor_id == owner_user.id and ev.data == {"from": "editor", "to": "reviewer"}
+    assert (
+        ev is not None
+        and ev.actor_id == owner_user.id
+        and ev.data == {"email": "p@example.com", "from": "editor", "to": "reviewer"}
+    )
 
 
 def test_the_last_owner_cannot_be_removed(login: Login, make_user: MakeUser) -> None:

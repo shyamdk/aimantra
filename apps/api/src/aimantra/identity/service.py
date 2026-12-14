@@ -329,7 +329,7 @@ def update_person(
             actor=actor,
             subject_type="user",
             subject_id=user.id,
-            data={"from": user.role.value, "to": role.value},
+            data={"email": user.email, "from": user.role.value, "to": role.value},
         )
         user.role = role
     if status is not None and status != user.status:
@@ -342,6 +342,7 @@ def update_person(
             actor=actor,
             subject_type="user",
             subject_id=user.id,
+            data={"email": user.email},
         )
     return user
 
@@ -352,7 +353,12 @@ def revoke_person_sessions(db: Session, *, actor: User, user_id: uuid.UUID) -> i
         raise IdentityError("not_found", "No such person.")
     n = revoke_sessions(db, user)
     record(
-        db, "user.sessions_revoked", actor=actor, subject_type="user", subject_id=user.id, data={"count": n}
+        db,
+        "user.sessions_revoked",
+        actor=actor,
+        subject_type="user",
+        subject_id=user.id,
+        data={"email": user.email, "count": n},
     )
     return n
 
