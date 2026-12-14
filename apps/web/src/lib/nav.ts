@@ -20,7 +20,12 @@ export const NAV: NavItem[] = [
     blurb: "Invite teammates and set their roles.",
     permission: "team.manage",
   },
-  { href: "/settings", label: "Settings", feature: "F2", blurb: "Channel profile, team rules and feature flags." },
+  {
+    href: "/settings",
+    label: "Settings",
+    feature: "F2",
+    blurb: "Channel profile, trend sources, team rules and feature flags.",
+  },
 ];
 
 export function navItem(href: string): NavItem {

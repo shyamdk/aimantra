@@ -1,7 +1,7 @@
-import { Placeholder } from "@/components/Placeholder";
+import { Stories } from "@/components/Stories";
 
 export const metadata = { title: "Topics" };
 
 export default function TopicsPage() {
-  return <Placeholder href="/topics" />;
+  return <Stories />;
 }

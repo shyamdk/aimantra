@@ -17,6 +17,10 @@ class Permission(enum.StrEnum):
     settings_manage = "settings.manage"  # approval rule, budget cap, API keys, feature flags
     channel_view = "channel.view"
     channel_manage = "channel.manage"  # edit the channel profile (F2)
+    sources_view = "sources.view"  # trend sources and their status (F3)
+    sources_manage = "sources.manage"  # add, edit, turn off or delete sources
+    sources_fetch = "sources.fetch"  # "fetch now"
+    stories_view = "stories.view"
 
 
 _EVERYONE = frozenset(Role)
@@ -29,6 +33,10 @@ ROLE_PERMISSIONS: dict[Permission, frozenset[Role]] = {
     Permission.settings_manage: frozenset({Role.owner}),
     Permission.channel_view: _EVERYONE,
     Permission.channel_manage: frozenset({Role.owner}),
+    Permission.sources_view: _EVERYONE,
+    Permission.sources_manage: frozenset({Role.owner}),
+    Permission.sources_fetch: _EVERYONE,  # Editors pick topics (docs/02 §3), so they can refresh them
+    Permission.stories_view: _EVERYONE,
 }
 
 

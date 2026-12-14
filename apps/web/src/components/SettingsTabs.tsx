@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const TABS = [
   { href: "/settings", label: "Channel" },
+  { href: "/settings/sources", label: "Sources" },
   { href: "/settings/team", label: "Team" },
   { href: "/settings/flags", label: "Feature flags" },
 ];

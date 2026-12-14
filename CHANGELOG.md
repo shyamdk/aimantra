@@ -4,6 +4,14 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+### Added
+- F3 trend sources and ingestion: 15 approved sources seeded (RSS feeds, Wikipedia most viewed, and the YouTube
+  Science & Technology chart, off until `YOUTUBE_API_KEY` is set). Fetched every 1–3 hours by the worker, plus
+  "Fetch now"; each source is isolated, so a broken, slow or blocked feed only marks its own error.
+- Settings → Sources: status, last error, item counts; the Owner adds, edits, turns off and deletes sources.
+- Topics lists stories (items grouped conservatively) with links to every source; ranking arrives in F4.
+- All outbound fetches go through one client with an SSRF guard, redirect, size, timeout and retry limits.
+
 ## [0.3.0] - 2026-12-14
 
 ### Added

@@ -36,7 +36,7 @@
 
 ## F3 · Trend sources and ingestion
 
-**Spike first:** propose 10–15 sources for the channel (RSS plus Wikipedia top pageviews, and optionally the YouTube most-popular Science & Technology chart), with a reliability tier for each, and **wait for my approval** of the list.
+**Spike first:** propose 10–15 sources for the channel (RSS plus Wikipedia top pageviews, and optionally the YouTube most-popular Science & Technology chart), with a reliability tier for each, and **wait for my approval** of the list. *(Done 14 Dec 2026: 15 sources approved plus the optional YouTube chart, D26.)*
 **Prompt:** Implement `trend_sources`, `raw_items`, `stories`, `story_items`; source management UI; scheduled fetching via procrastinate plus "fetch now"; normalisation and conservative clustering as in 03 §7 steps 1–3; the SSRF guard. Tests use recorded fixtures, never live network calls.
 **Acceptance:** fixture feeds parse; a malformed or timing-out feed doesn't stop the others; URL and title variants group together; distinct but similar stories stay apart (false-positive tests); errors are visible per source.
 

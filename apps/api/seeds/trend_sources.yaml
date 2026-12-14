@@ -1,0 +1,89 @@
+# The first trend sources, created by `aimantra-migrate upgrade` only when there are none.
+# After that, sources are managed in Settings → Sources and this file is never read again.
+# Approved list: docs/07 D26. Every entry is checked against trends/schemas.py.
+#
+# tier 1: official or peer-reviewed   tier 2: established science newsroom
+# tier 3: popularity signal only (never used as a fact source)
+
+- name: NASA news releases
+  kind: rss
+  url: https://www.nasa.gov/news-release/feed/
+  tier: 1
+  poll_minutes: 60
+- name: ESA Space Science
+  kind: rss
+  url: https://www.esa.int/rssfeed/Our_Activities/Space_Science
+  tier: 1
+  poll_minutes: 120
+- name: Nature
+  kind: rss
+  url: https://www.nature.com/nature.rss
+  tier: 1
+  poll_minutes: 180
+- name: Science (AAAS) news
+  kind: rss
+  url: https://www.science.org/rss/news_current.xml
+  tier: 1
+  poll_minutes: 180
+- name: New Scientist
+  kind: rss
+  url: https://www.newscientist.com/feed/home/
+  tier: 2
+  poll_minutes: 60
+- name: Phys.org
+  kind: rss
+  url: https://phys.org/rss-feed/
+  tier: 2
+  poll_minutes: 60
+- name: ScienceDaily
+  kind: rss
+  url: https://www.sciencedaily.com/rss/top/science.xml
+  tier: 2
+  poll_minutes: 120
+- name: Live Science
+  kind: rss
+  url: https://www.livescience.com/feeds/all
+  tier: 2
+  poll_minutes: 60
+- name: Space.com
+  kind: rss
+  url: https://www.space.com/feeds/all
+  tier: 2
+  poll_minutes: 60
+- name: IEEE Spectrum Robotics
+  kind: rss
+  url: https://spectrum.ieee.org/feeds/topic/robotics.rss
+  tier: 2
+  poll_minutes: 180
+- name: Ars Technica Science
+  kind: rss
+  url: https://feeds.arstechnica.com/arstechnica/science
+  tier: 2
+  poll_minutes: 120
+- name: Quanta Magazine
+  kind: rss
+  url: https://www.quantamagazine.org/feed/
+  tier: 2
+  poll_minutes: 180
+- name: The Hindu Sci-Tech
+  kind: rss
+  url: https://www.thehindu.com/sci-tech/feeder/default.rss
+  tier: 2
+  poll_minutes: 120
+- name: Smithsonian Science & Nature
+  kind: rss
+  url: https://www.smithsonianmag.com/rss/science-nature/
+  tier: 2
+  poll_minutes: 180
+- name: Wikipedia most viewed (English)
+  kind: wikipedia
+  url: https://wikimedia.org/api/rest_v1/metrics/pageviews/top/en.wikipedia/all-access/{date}
+  tier: 3
+  poll_minutes: 180
+# Off until YOUTUBE_API_KEY is set (Google Cloud project "AI Mantra" → YouTube Data API v3).
+- name: YouTube most popular, Science & Technology (India)
+  kind: youtube_chart
+  url: https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&chart=mostPopular&regionCode=IN&videoCategoryId=28&maxResults=25
+  tier: 3
+  poll_minutes: 180
+  enabled: false

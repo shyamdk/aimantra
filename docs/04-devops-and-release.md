@@ -117,7 +117,7 @@ No secret is needed for CI except, later, an optional key for live evals that ru
 
 ## 7. Configuration and secrets
 
-- `.env` (never committed) holds API keys (Anthropic, voice, image), the OAuth client secrets (including `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` for sign-in) and the token encryption key. `PUBLIC_ORIGINS` lists the addresses people open the web app at (dev `http://localhost:3000`; studio `http://localhost:3100,https://studio.aimantra.net`). `.env.example` lists every variable with a placeholder and a comment.
+- `.env` (never committed) holds API keys (Anthropic, voice, image), the OAuth client secrets (including `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` for sign-in) and the token encryption key. `YOUTUBE_API_KEY` (optional, F3) turns on the YouTube most-popular chart source. `PUBLIC_ORIGINS` lists the addresses people open the web app at (dev `http://localhost:3000`; studio `http://localhost:3100,https://studio.aimantra.net`). `.env.example` lists every variable with a placeholder and a comment.
 - Settings are loaded and validated once at startup (pydantic-settings); a missing or invalid setting stops startup with a clear message.
 - Separate `.env.dev` and `.env.studio`, so dev can never touch studio data.
 - A pre-commit hook runs `gitleaks` (secret scan) and blocks commits containing keys.

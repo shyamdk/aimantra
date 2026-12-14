@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     invite_days: int = Field(default=7, ge=1, le=90)
     signin_rate_per_minute: int = Field(default=20, ge=1)
 
+    # trend sources (F3): YouTube Data API key for the "most popular" chart; empty leaves it off
+    youtube_api_key: SecretStr = SecretStr("")
+
     @field_validator("public_origins")
     @classmethod
     def _origins(cls, v: str) -> str:

@@ -99,11 +99,11 @@ All tables have `id` (UUID), `created_at`, `updated_at`. Text that may later be 
 | Table | Purpose | Key fields |
 |---|---|---|
 | `channels` | Channel profile (F2); one row in Phase 1, seeded as a draft from `apps/api/seeds/channel.yaml` | name, status (draft / active), language, niche, audience, tone, pillars[], banned_topics[], style_defaults (json: visual_style, caption_style, colours, fonts, music_mood, illustrated_style_prompt, watermark), voice_id, pronunciations (json), target_seconds, version (refuses stale saves) |
-| `trend_sources` | Feeds and APIs (F3) | kind (rss / wikipedia / youtube_chart), url, tier (1–3), enabled, poll_minutes, last_ok_at, last_error |
-| `raw_items` | One fetched entry | source_id, canonical_url (unique), title, summary, author, published_at, fetched_at |
+| `trend_sources` | Feeds and APIs (F3); seeded from `apps/api/seeds/trend_sources.yaml` (D26) | name (unique), kind (rss / wikipedia / youtube_chart), url, tier (1–3), enabled, poll_minutes, last_attempt_at (drives the schedule), last_ok_at, last_error, last_new_items |
+| `raw_items` | One fetched entry | source_id, canonical_url (unique, after redirects), link_url (the feed's own link, cleaned; so an item is recognised without resolving it again), title, summary, author, language (as the source declares it), published_at, fetched_at, metrics (json; chart sources: views, rank, 14-day history) |
 | `stories` | Cluster of raw items, or a topic started from a prompt | channel_id, title, origin (trend / prompt), prompt_id (nullable), angle_note, first_seen_at, last_seen_at, status (new / shortlisted / rejected / picked) |
 | `topic_prompts` | A prompt typed by a teammate (F4); immutable | channel_id, text, options (json: style, target_seconds, tone), source_urls[], asset_ids[], brief (json), brief_model, prompt_version, safety_status, author_id |
-| `story_items` | Story ↔ raw item | story_id, raw_item_id |
+| `story_items` | Story ↔ raw item | story_id, raw_item_id (unique: an item belongs to one story) |
 | `story_scores` | Score snapshot | story_id, weights_version, components (json), total, reason |
 | `research_packs` | Evidence (F5) | story_id, status, model, prompt_version |
 | `claims` | One factual statement | pack_id, text, status (verified / single_source / disputed / removed), notes |
@@ -168,6 +168,7 @@ Prompts live in `apps/api/prompts/<task>/v<N>.md` with a short header (task, mod
 1. **Fetch** each enabled source on its schedule. Limits: 10 s connect and 30 s read timeout, 5 MB maximum response, at most 3 retries with backoff. Outbound requests are blocked from reaching private or internal addresses (SSRF guard).
 2. **Normalise:** canonical URL (strip tracking parameters, normalise host and scheme, follow at most 3 redirects); cleaned title; detected language.
 3. **Cluster** into stories, conservatively: same canonical URL → same item; title trigram similarity above a high threshold within 72 hours → candidate match; borderline pairs are confirmed by a Haiku "same story?" check. When unsure, keep the stories separate.
+   *As built in F3:* titles match when trigram similarity is at least 0.75 **and** they agree on every number, roman numeral and negation **and** no content word was swapped ("coffee" vs "tea"). Pairs from 0.5 to 0.75, and those the guards refuse, stay separate until F4 adds the Haiku check. Feeds are fetched with the user agent `AIMantra/<version> (feed reader)`; Wikipedia contributes its top 50 articles a day (non-articles dropped); the YouTube chart needs `YOUTUBE_API_KEY`. A procrastinate job checks every 5 minutes which sources are due; "fetch now" queues one fetch per source (a queueing lock stops duplicates).
 4. **Score** per channel. Each component is 0–1:
 
 | Component | Signal |
@@ -332,7 +333,7 @@ class Publisher(Protocol):
 - **Secrets:** only the Owner can see or change API keys and platform connections; keys are never sent to the browser.
 - Secrets live in `.env` (git-ignored) and are documented in `.env.example`. Platform OAuth tokens are encrypted at rest (Fernet key from the environment) and never logged.
 - Uploads are checked: type sniffed from content (not the file extension), size limits, image dimensions, metadata stripped on import.
-- Outbound fetches go through one HTTP client with the SSRF guard and timeouts.
+- Outbound fetches go through one HTTP client with the SSRF guard and timeouts (`trends/fetch.py`): http(s) on ports 80 and 443 only, no credentials in URLs, every resolved address must be public (checked again on each redirect hop), at most 3 redirects, 5 MB, 10 s connect and 30 s read. Error messages never include the query string, so an API key in a URL is never stored or logged. Known gap: the address is checked before connecting, not pinned, so a hostile DNS server could still rebind between the check and the connection; acceptable while every fetched address is approved by the team.
 - Dependencies: Dependabot or Renovate updates plus `pip-audit` and `pnpm audit` in CI.
 
 ## 15. Laptop budget (M4 Pro, 14 cores, 24 GB RAM)

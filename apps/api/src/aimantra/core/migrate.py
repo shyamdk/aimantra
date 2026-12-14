@@ -50,17 +50,19 @@ def apply_job_schema() -> bool:
 
 
 def apply_seeds() -> dict[str, object]:
-    """Starting data that must exist: the first channel (from seeds/channel.yaml) and a row per
-    declared feature flag. Never overwrites existing rows."""
+    """Starting data that must exist: the first channel (seeds/channel.yaml), the approved trend
+    sources (seeds/trend_sources.yaml) and a row per declared feature flag. Never overwrites rows."""
     from aimantra.channels.service import seed_if_empty
     from aimantra.core import flags
     from aimantra.core.db import session_factory
+    from aimantra.trends import service as trends
 
     with session_factory()() as db:
         seeded = seed_if_empty(db)
+        sources = trends.seed_if_empty(db)
         added = flags.sync(db)
         db.commit()
-    return {"channel_seeded": seeded, "flags_added": added}
+    return {"channel_seeded": seeded, "sources_seeded": sources, "flags_added": added}
 
 
 def upgrade() -> None:
