@@ -22,12 +22,14 @@ desc="web health proxy";   check http_ok "$WEB/api/health"
 name="smoke/test-$(date +%Y%m%d-%H%M%S).mp4"
 if [[ "$TARGET" == studio ]]; then
   load_env "$ROOT/.env.studio"
-  desc="render 3-s test video"; check studio exec -T renderer node render.mjs Test "/media/$name" >/dev/null
+  render_test() { studio exec -T renderer node render.mjs Test "/media/$name" >/dev/null; }
+  desc="render 3-s test video"; check render_test
   out="$STUDIO_MEDIA_ROOT/$name"
 else
   use_node22
   out="$ROOT/var/media/$name"
-  desc="render 3-s test video"; check bash -c "cd '$ROOT/apps/renderer' && node render.mjs Test '$out' >/dev/null"
+  render_test() { (cd "$ROOT/apps/renderer" && node render.mjs Test "$out" >/dev/null); }
+  desc="render 3-s test video"; check render_test
 fi
 probe_ok() {
   local d; d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$out") || return 1

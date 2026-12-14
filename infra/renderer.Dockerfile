@@ -11,6 +11,7 @@ COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY apps/renderer/package.json apps/renderer/
 RUN pnpm install --frozen-lockfile --prod=false --filter @aimantra/renderer...
 COPY apps/renderer/ apps/renderer/
+RUN chmod -R a+rX /repo/apps/renderer
 WORKDIR /repo/apps/renderer
 RUN node -e "require('@remotion/renderer').ensureBrowser().then(()=>console.log('browser ready'))" && \
     mkdir -p /media /repo/apps/renderer/node_modules/.cache && \

@@ -19,7 +19,11 @@ fi
 echo "version=$(studio_version) kind=$KIND created=$(date -u +%FT%TZ)" > "$dest/BACKUP_INFO"
 echo "$dest" > "$STATE/last-backup"
 # retention: 14 nightly, 5 pre-release (manual backups are never pruned)
-prune() { ls -1d "$BACKUP_ROOT"/*-"$1" 2>/dev/null | sort -r | tail -n +$(( $2 + 1 )) | xargs -I{} rm -rf {}; }
+prune() {
+  local old
+  old="$(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -name "*-$1" | sort -r | tail -n +$(( $2 + 1 )))"
+  [[ -z "$old" ]] || printf '%s\n' "$old" | while IFS= read -r d; do rm -rf "$d"; done
+}
 prune nightly 14
 prune pre-release 5
 say "backup done: $dest ($(du -sh "$dest" | cut -f1))"

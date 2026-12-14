@@ -8,7 +8,7 @@ WORKDIR /app
 COPY apps/api/pyproject.toml apps/api/uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY apps/api/ ./
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-dev && chmod -R a+rX /app
 ENV PATH=/app/.venv/bin:$PATH MEDIA_ROOT=/media
 USER app
 EXPOSE 8000
