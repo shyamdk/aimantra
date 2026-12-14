@@ -4,12 +4,22 @@ The database is created fresh for the session and dropped at the end. No network
 from __future__ import annotations
 
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import psycopg
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 from psycopg import sql
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from fake_google import FakeGoogle
+
+if TYPE_CHECKING:
+    from aimantra.identity.models import User
 
 TEST_URL = os.environ.get("TEST_DATABASE_URL", "postgresql://aimantra:aimantra@127.0.0.1:5433/aimantra_test")
 
@@ -31,6 +41,9 @@ def test_database(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
         MEDIA_ROOT=str(media),
         LOG_JSON="true",
         RENDERER_URL="http://127.0.0.1:9",
+        GOOGLE_CLIENT_ID="test-client.apps.googleusercontent.com",
+        GOOGLE_CLIENT_SECRET="test-secret",
+        PUBLIC_ORIGINS="http://testserver,https://studio.example",
     )  # port 9 (discard): the renderer is absent in unit tests
     from aimantra.core.config import get_settings
     from aimantra.core.db import get_engine
@@ -41,3 +54,75 @@ def test_database(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
     get_engine().dispose()
     with psycopg.connect(_admin_url(TEST_URL), autocommit=True) as conn:
         conn.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(name)))
+
+
+# ---------------------------------------------------------------- identity (F1) fixtures
+
+IDENTITY_TABLES = "audit_events, sessions, login_links, invites, users"
+
+
+@pytest.fixture
+def db() -> Iterator[Session]:
+    """Migrated database with empty identity tables (team_settings reset to its default)."""
+    from aimantra.core import migrate
+    from aimantra.core.db import get_engine, session_factory
+
+    migrate.upgrade()
+    with get_engine().begin() as conn:
+        conn.execute(text(f"TRUNCATE {IDENTITY_TABLES} CASCADE"))
+        conn.execute(text("UPDATE team_settings SET approval_rule_enabled = true"))
+    from aimantra.identity.deps import signin_limiter
+
+    signin_limiter.reset()
+    with session_factory()() as s:
+        yield s
+
+
+@pytest.fixture
+def google() -> FakeGoogle:
+    return FakeGoogle()
+
+
+@pytest.fixture
+def app(db: Session, google: FakeGoogle) -> FastAPI:
+    from aimantra.identity.deps import get_google
+    from aimantra.main import create_app
+
+    application = create_app()
+    application.dependency_overrides[get_google] = lambda: google.client
+    return application
+
+
+@pytest.fixture
+def client(app: FastAPI) -> TestClient:
+    return TestClient(app, follow_redirects=False)
+
+
+@pytest.fixture
+def make_user(db: Session) -> Callable[..., User]:
+    from aimantra.identity.models import Role, User, UserStatus
+
+    def make(email: str, role: str = "editor", status: str = "active", sub: str | None = None) -> User:
+        u = User(email=email, role=Role(role), status=UserStatus(status), google_sub=sub)
+        db.add(u)
+        db.commit()
+        return u
+
+    return make
+
+
+@pytest.fixture
+def login(app: FastAPI, db: Session) -> Callable[[User], TestClient]:
+    """A client signed in as `user`, sending the CSRF header like the web app does."""
+    from aimantra.identity import service
+    from aimantra.identity.deps import SESSION_COOKIE
+    from aimantra.identity.tokens import csrf_for
+
+    def signed_in(user: User) -> TestClient:
+        token = service.start_session(db, user, method="google", ip="127.0.0.1", user_agent="pytest")
+        db.commit()
+        c = TestClient(app, follow_redirects=False, headers={"x-csrf-token": csrf_for(token)})
+        c.cookies.set(SESSION_COOKIE, token)
+        return c
+
+    return signed_in

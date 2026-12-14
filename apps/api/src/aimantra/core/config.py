@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, PostgresDsn, field_validator
+from pydantic import Field, PostgresDsn, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -27,6 +27,34 @@ class Settings(BaseSettings):
 
     # money (docs/README conventions): planning rate, rupees per US dollar
     usd_inr_rate: float = Field(default=90.0, gt=0)
+
+    # sign-in (F1, docs/03 §14)
+    google_client_id: str = ""
+    google_client_secret: SecretStr = SecretStr("")
+    # comma-separated site addresses people open studio at; Google's redirect URI is built from these only
+    public_origins: str = "http://localhost:3000"
+    session_days: int = Field(default=14, ge=1, le=90)
+    invite_days: int = Field(default=7, ge=1, le=90)
+    signin_rate_per_minute: int = Field(default=20, ge=1)
+
+    @field_validator("public_origins")
+    @classmethod
+    def _origins(cls, v: str) -> str:
+        items = [o.strip().rstrip("/") for o in v.split(",") if o.strip()]
+        if not items:
+            raise ValueError("PUBLIC_ORIGINS needs at least one address")
+        for o in items:
+            if not (o.startswith("http://") or o.startswith("https://")) or o.count("/") != 2:
+                raise ValueError(f"PUBLIC_ORIGINS entry must be scheme://host[:port], got {o!r}")
+        return ",".join(items)
+
+    @property
+    def origins(self) -> list[str]:
+        return self.public_origins.split(",")
+
+    @property
+    def google_configured(self) -> bool:
+        return bool(self.google_client_id and self.google_client_secret.get_secret_value())
 
     @field_validator("media_root")
     @classmethod
