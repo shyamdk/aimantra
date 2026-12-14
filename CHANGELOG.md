@@ -4,6 +4,8 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-15
+
 ### Added
 - F6 scripts and storyboards: when research finishes, Claude Opus 5.5 writes the first script by itself, scene by
   scene, citing the research claims. The Script tab shows each scene's narration, on-screen text and visual,
