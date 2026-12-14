@@ -4,6 +4,8 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-14
+
 ### Added
 - F0 foundation: monorepo with `apps/api` (FastAPI, health checks, settings, JSON logging, Alembic, procrastinate
   worker with a heartbeat task), `apps/web` (Next.js shell: Topics, Videos, Assets, Results, Settings, health
