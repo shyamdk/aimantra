@@ -4,6 +4,15 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+### Added
+- F7 asset library: upload your own, licensed or public-domain pictures on the Assets page with where they came
+  from. Each one is checked (type, size, dimensions), stripped of location and camera details, safety-screened
+  and described by AI so it can be found by searching. A picture with incomplete source details, or one the
+  check hasn't passed, can't be used; an Owner or Reviewer can allow one the check flagged.
+- Pictures tab on a video: once the script is approved, pick a picture for each photo scene, set the point that
+  must stay in the 9:16 frame and the zoom, or ask the AI which pictures fit (with reasons).
+- New video from a prompt can now attach up to 6 of your own pictures.
+
 ## [0.7.0] - 2026-12-15
 
 ### Added

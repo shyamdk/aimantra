@@ -110,6 +110,26 @@ export function describeEvent(e: ActivityEvent): string {
       return `resolved the comment “${s("body")}”`;
     case "video.assigned":
       return d.to ? `assigned “${s("video")}” to ${s("to")}` : `unassigned “${s("video")}”`;
+    case "asset.uploaded":
+      return `uploaded the image ${s("file") || "(unnamed)"} (${s("size")})`;
+    case "asset.screened":
+      return `the image safety check said ${s("decision")}: ${s("reason")}`;
+    case "asset.updated":
+      return `changed an image's details (${Object.keys((d.changes as object) ?? {}).join(", ")})`;
+    case "asset.cleared":
+      return `cleared an image the safety check flagged: “${s("note")}”`;
+    case "asset.rescreen_requested":
+      return "asked for an image to be checked again";
+    case "asset.removed":
+      return `removed the image ${s("file")}`;
+    case "asset.restored":
+      return `restored the image ${s("file")}`;
+    case "scene.picture_set":
+      return `set the picture for scene ${s("scene")} of “${s("video")}” (${s("file")})`;
+    case "scene.picture_cleared":
+      return `took the picture off scene ${s("scene")} of “${s("video")}”`;
+    case "scene.pictures_suggested":
+      return `asked the AI which pictures fit “${s("video")}” (${s("suggested")} suggestions)`;
     default:
       return e.action;
   }

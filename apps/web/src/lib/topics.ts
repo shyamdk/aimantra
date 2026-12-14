@@ -30,6 +30,7 @@ export type PromptInfo = {
   text: string;
   options: Partial<Pick<Brief, "style" | "target_seconds" | "tone">>;
   source_urls: string[];
+  asset_ids?: string[];
   author_id: string;
   author_name: string;
   created_at: string;

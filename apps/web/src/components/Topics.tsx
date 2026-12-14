@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { Thumb } from "@/components/Assets";
 import { useSession } from "@/components/SessionProvider";
+import { type Asset, uploadAsset } from "@/lib/assets";
 import { formatWhen } from "@/lib/format";
 import { api } from "@/lib/session";
 import {
@@ -472,8 +474,24 @@ function PromptBox({ onDone, onError }: { onDone: (msg: string) => void; onError
   const [seconds, setSeconds] = useState<number | "">("");
   const [tone, setTone] = useState("");
   const [links, setLinks] = useState("");
+  const [images, setImages] = useState<Asset[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [blocked, setBlocked] = useState<string | null>(null);
+
+  async function attach(files: File[]) {
+    setUploading(true);
+    onError(null);
+    for (const f of files.slice(0, 6 - images.length)) {
+      try {
+        const a = await uploadAsset(f);
+        setImages((all) => [...all, a]);
+      } catch (err) {
+        onError(`${f.name}: ${err instanceof Error ? err.message : "upload failed"}`);
+      }
+    }
+    setUploading(false);
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -487,7 +505,7 @@ function PromptBox({ onDone, onError }: { onDone: (msg: string) => void; onError
       if (tone.trim()) options.tone = tone.trim();
       const r = await api<PromptResult>("/api/topic-prompts", {
         method: "POST",
-        body: { text, options, source_urls: parseLinks(links) },
+        body: { text, options, source_urls: parseLinks(links), asset_ids: images.map((a) => a.id) },
       });
       if (r.blocked) {
         setBlocked(`Blocked: ${r.safety_reason} (AI cost ${formatInr(r.cost_inr)})`);
@@ -495,6 +513,7 @@ function PromptBox({ onDone, onError }: { onDone: (msg: string) => void; onError
       }
       setText("");
       setLinks("");
+      setImages([]);
       const parts = [`Brief ready: “${r.topic?.brief?.title ?? ""}”. Edit it, then press Generate.`];
       if (r.note) parts.push(r.note);
       if (r.safety_status === "review") parts.push(`A person must check it: ${r.safety_reason}`);
@@ -545,9 +564,39 @@ function PromptBox({ onDone, onError }: { onDone: (msg: string) => void; onError
             className="mt-0.5 w-full rounded border border-zinc-300 px-2 py-1"
           />
         </label>
+        <label className="block">
+          Your own pictures (optional, up to 6; they go into Assets as your own photos)
+          <input
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/webp"
+            disabled={uploading || images.length >= 6}
+            onChange={(e) => {
+              void attach(Array.from(e.target.files ?? []));
+              e.target.value = "";
+            }}
+            className="mt-0.5 block w-full"
+          />
+        </label>
+        {images.length ? (
+          <ul className="flex flex-wrap gap-2">
+            {images.map((a) => (
+              <li key={a.id} className="w-20 text-xs">
+                <Thumb asset={a} />
+                <button
+                  type="button"
+                  onClick={() => setImages((all) => all.filter((x) => x.id !== a.id))}
+                  className="underline"
+                >
+                  Detach
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <p className="text-xs text-zinc-500">
-          Your prompt is saved exactly as typed and screened against the channel’s banned topics. Image attachments
-          arrive with the asset library.
+          Your prompt is saved exactly as typed and screened against the channel’s banned topics. Pictures are checked
+          and safety-screened like any upload.
         </p>
         {blocked ? (
           <p role="alert" className="text-sm text-red-700">
@@ -556,10 +605,10 @@ function PromptBox({ onDone, onError }: { onDone: (msg: string) => void; onError
         ) : null}
         <button
           type="submit"
-          disabled={busy}
+          disabled={busy || uploading}
           className="rounded bg-zinc-900 px-3 py-1.5 text-white disabled:opacity-50"
         >
-          {busy ? "Writing the brief…" : "Make a brief"}
+          {busy ? "Writing the brief…" : uploading ? "Uploading pictures…" : "Make a brief"}
         </button>
       </form>
     </details>

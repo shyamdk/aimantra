@@ -64,6 +64,27 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   return (r.status === 204 ? undefined : await r.json()) as T;
 }
 
+/** Upload a file (multipart) with the CSRF token; errors carry the API's message, like `api`. */
+export async function apiUpload<T>(path: string, form: FormData): Promise<T> {
+  const r = await fetch(path, {
+    method: "POST",
+    headers: { "x-csrf-token": csrfToken },
+    body: form,
+    cache: "no-store",
+  });
+  if (!r.ok) {
+    let detail = r.statusText || `HTTP ${r.status}`;
+    try {
+      const b = (await r.json()) as { detail?: unknown };
+      if (typeof b.detail === "string") detail = b.detail;
+    } catch {
+      /* not JSON */
+    }
+    throw new ApiError(r.status, detail);
+  }
+  return (await r.json()) as T;
+}
+
 /** Sign-in refusals, keyed by the code the API puts in /signin?error=… */
 export const SIGNIN_ERRORS: Record<string, string> = {
   not_invited: "This Google account hasn't been invited. Ask the Owner to invite the email address you signed in with.",
