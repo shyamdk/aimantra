@@ -58,7 +58,7 @@ Each person has one role. With two people, a common setup is one Owner and one R
 - If two people edit the same script, both edits are kept as versions. The second save warns that it was based on an older version and shows the difference, so nothing is silently overwritten.
 - Every version, approval, upload, paid call and publication records who did it; costs can be seen per person.
 
-**Access:** studio runs on one host laptop. Teammates use it from their own computers over a private network (Tailscale, or Cloudflare Tunnel with Access; chosen in F1). It is never open to the public internet. The host laptop must be on and awake for others to use it; when that becomes a problem, studio moves to a cloud server (roadmap Phase 3).
+**Access:** studio runs on one host laptop. Teammates use it from their own computers in a browser at studio.aimantra.net, through Cloudflare Tunnel with Cloudflare Access (chosen in F1, D25), which lets in only the team's email addresses. It is never open to the public internet. The host laptop must be on and awake for others to use it; when that becomes a problem, studio moves to a cloud server (roadmap Phase 3).
 
 ## 4. Quality bar for the output
 
@@ -96,7 +96,7 @@ Repository, CI, local dev environment, local "studio" environment, release scrip
 **Done when:** `make dev` starts everything; `make test` passes in CI; `make release` produces a tagged release running in the studio environment; a backup and restore has been tested once.
 
 ### F1 · Team access: sign-in, roles and activity (M)
-**Sign in with Google.** The Owner invites people by adding their Google email address and a role; only invited accounts can sign in, and no passwords are stored. Sessions expire and can be revoked. An emergency one-time sign-in link can be printed on the host laptop if Google sign-in is unavailable. Roles and the approval rule from §3. A People screen (Owner only). An activity log of who did what. Private-network access for teammates (spike: Tailscale versus Cloudflare Tunnel with Access).
+**Sign in with Google.** The Owner invites people by adding their Google email address and a role; only invited accounts can sign in, and no passwords are stored. Sessions expire and can be revoked. An emergency one-time sign-in link can be printed on the host laptop if Google sign-in is unavailable. Roles and the approval rule from §3. A People screen (Owner only). An activity log of who did what. Private access for teammates through Cloudflare Tunnel with Access (chosen in the F1 spike, D25).
 **Done when:** every screen and API call except health checks requires sign-in; a Google account that wasn't invited is refused; each role can do exactly what §3 allows, tested for every endpoint; a teammate on another computer can reach studio over the private network and nobody else can; every action shows who did it.
 
 ### F2 · Channel profile (S)

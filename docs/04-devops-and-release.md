@@ -15,7 +15,36 @@ Goal: every feature (F0, F2, …) is built on its own branch, tested automatical
 
 Ports: dev uses 3000 (web) and 8000 (API); studio uses 3100 and 8100, so both can be installed side by side. All bind to `127.0.0.1`.
 
-**Team access to studio:** studio runs on one **host laptop**. Teammates reach it from their own computers through the private tunnel chosen in F1 (Tailscale or Cloudflare Tunnel with Access; see 03 §14), never through a public port. While the team relies on it, the host laptop stays plugged in with sleep disabled (System Settings → Energy, or `caffeinate` during working hours). Anyone else who builds features runs their own dev environment on their own machine; only the host runs studio.
+**Team access to studio:** studio runs on one **host laptop**. Teammates reach it from their own computers at **https://studio.aimantra.net**, through **Cloudflare Tunnel with Cloudflare Access** (chosen in F1, D25), never through a public port. While the team relies on it, the host laptop stays plugged in with sleep disabled (System Settings → Energy, or `caffeinate` during working hours). Anyone else who builds features runs their own dev environment on their own machine; only the host runs studio.
+
+### 1.1 The tunnel (Cloudflare Tunnel + Access)
+
+How it works: `cloudflared` on the host laptop makes an outbound connection to Cloudflare and passes requests for `studio.aimantra.net` to studio's web app on `http://127.0.0.1:3100`. Nothing listens on a public port. Before any request reaches the laptop, **Cloudflare Access** asks the person to sign in (Google or a one-time email code) and lets through only the emails on the "Team" policy. Inside, studio's own Google sign-in (F1) decides who they are and what their role allows.
+
+**Cost:** $0. Cloudflare Zero Trust Free covers up to 50 users; the domain `aimantra.net` (GoDaddy, renews 2029) uses Cloudflare's free DNS. The card asked for at Zero Trust sign-up is only charged if the team moves to a paid plan.
+
+**Day to day:**
+
+| Command | Does |
+|---|---|
+| `make tunnel-up` | Start the tunnel (installs the LaunchAgent the first time; it then starts at login and restarts by itself) |
+| `make tunnel-down` | Stop it |
+| `make tunnel-status` | Is it running, and how many Cloudflare connections are up |
+| `make tunnel-logs` | Follow `~/Library/Logs/aimantra-tunnel.log` |
+
+**Adding a teammate:** (1) Cloudflare dashboard → Zero Trust → Access → Policies → **Team** → add their email; (2) in studio, People → Invite, with the same Google email and a role. Removing someone is the reverse: disable them in People (their sessions end at once) and remove them from the policy.
+
+**Signing out:** studio's **Sign out** also ends the Cloudflare session on the tunnel address (`/cdn-cgi/access/logout`).
+
+**One-time setup (done 14 Dec 2026; repeat only on a new host laptop):**
+1. Domain on Cloudflare: add `aimantra.net` to Cloudflare (free plan) and set the registrar's nameservers to the two Cloudflare gives (`brodie` / `reza.ns.cloudflare.com`). Leave DNSSEC off at the registrar unless it is set up on Cloudflare too.
+2. `brew install cloudflared`, then `cloudflared tunnel login` (authorises `aimantra.net`), `cloudflared tunnel create aimantra-studio` and `cloudflared tunnel route dns aimantra-studio studio.aimantra.net`.
+3. Copy `infra/cloudflared/config.example.yml` to `~/.cloudflared/config.yml` and fill in the tunnel ID. The credentials JSON in `~/.cloudflared/` is a secret: never commit or share it.
+4. Zero Trust (team domain `blue-bar-552f.cloudflareaccess.com`): Integrations → Identity providers → add **One-time PIN** and **Google** (the AI Mantra studio OAuth client; add `https://blue-bar-552f.cloudflareaccess.com/cdn-cgi/access/callback` to its redirect URIs). Access → Applications → self-hosted app **studio** for `studio.aimantra.net`, session 24 hours, both login methods, policy **Team** (Allow; Emails: the team).
+5. `make tunnel-up`; from a phone on mobile data, open the address: the team gets in, any other email is refused.
+6. Add `https://studio.aimantra.net/api/auth/google/callback` to the Google client's redirect URIs and `https://studio.aimantra.net` to `PUBLIC_ORIGINS` in `.env.studio`.
+
+**If it stops working:** `make tunnel-status` (not loaded → `make tunnel-up`); `make tunnel-logs`; check studio itself with `make smoke ENV=studio`. If the Mac can't resolve the name right after a DNS change, flush its cache: `sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder`.
 
 ## 2. Repository and branches
 
@@ -74,6 +103,9 @@ No secret is needed for CI except, later, an optional key for live evals that ru
 | `make backup` / `make restore FILE=...` | §6 |
 | `make smoke ENV=dev\|studio` | Smoke test |
 | `make clean-media DAYS=14` | Purge render intermediates older than N days (never finished renders or assets) |
+| `make create-owner EMAIL=… [STUDIO=1]` | Make someone an Owner (the first Owner at install); they then sign in with Google |
+| `make login-link EMAIL=… [STUDIO=1]` | Emergency: print a one-time sign-in link, valid 15 minutes (host laptop only; logged) |
+| `make tunnel-up` / `tunnel-down` / `tunnel-status` / `tunnel-logs` | The Cloudflare Tunnel (§1.1) |
 
 ## 6. Backups
 
@@ -85,7 +117,7 @@ No secret is needed for CI except, later, an optional key for live evals that ru
 
 ## 7. Configuration and secrets
 
-- `.env` (never committed) holds API keys (Anthropic, voice, image), the OAuth client secrets and the token encryption key. `.env.example` lists every variable with a placeholder and a comment.
+- `.env` (never committed) holds API keys (Anthropic, voice, image), the OAuth client secrets (including `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` for sign-in) and the token encryption key. `PUBLIC_ORIGINS` lists the addresses people open the web app at (dev `http://localhost:3000`; studio `http://localhost:3100,https://studio.aimantra.net`). `.env.example` lists every variable with a placeholder and a comment.
 - Settings are loaded and validated once at startup (pydantic-settings); a missing or invalid setting stops startup with a clear message.
 - Separate `.env.dev` and `.env.studio`, so dev can never touch studio data.
 - A pre-commit hook runs `gitleaks` (secret scan) and blocks commits containing keys.
