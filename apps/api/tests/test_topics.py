@@ -546,6 +546,28 @@ def test_a_rejected_topic_cannot_be_generated(db: Session, login: Login, make_us
 # ---------------------------------------------------------------- cost ledger and cap
 
 
+def test_a_paid_call_stays_in_the_ledger_when_the_caller_rolls_back(db: Session, llm: FakeLLM) -> None:
+    from aimantra.topics.schemas import TopicBriefOut
+
+    out = llm_module.run(db, task="topic_brief", user_text="<prompt>\nBees\n</prompt>", schema=TopicBriefOut)
+    assert out.cost_inr > 0
+    db.rollback()  # e.g. the caller's own write failed after the call was paid for
+    assert [e.task for e in entries(db)] == ["topic_brief"]
+
+
+def test_only_one_scoring_run_at_a_time(db: Session, llm: FakeLLM) -> None:
+    add_story(db, "NASA moon rover finds ice")
+    with db.get_bind().connect().execution_options(isolation_level="AUTOCOMMIT") as other:  # type: ignore[union-attr]
+        assert other.scalar(text("SELECT pg_try_advisory_lock(:k)"), {"k": scoring.LOCK_KEY})
+        try:
+            assert scoring.run_all(db)["skipped"] == 1
+            assert llm.calls == []
+        finally:
+            other.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": scoring.LOCK_KEY})
+    out = scoring.run_all(db)
+    assert out["skipped"] == 0 and out["scored"] == 1
+
+
 def test_the_ledger_is_append_only(db: Session, login: Login, make_user: MakeUser) -> None:
     c = login(make_user("ed@example.com", "editor"))
     c.post("/api/topic-prompts", json={"text": "How do bees see colour?"})

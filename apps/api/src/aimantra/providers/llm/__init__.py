@@ -77,6 +77,15 @@ def route_for(task: str) -> dict[str, str]:
     return r
 
 
+def _record(db: Session, **kw: Any) -> Decimal:
+    """Write one ledger row in its own transaction, committed at once: the call has been paid for, so
+    its row must survive whatever the caller's transaction does next (a rollback, a crash)."""
+    with Session(db.get_bind()) as ledger:
+        entry = costs.record(ledger, **kw)
+        ledger.commit()
+        return entry.cost_inr
+
+
 def run(
     db: Session,
     *,
@@ -117,7 +126,7 @@ def run(
             )
         except LLMError as e:
             usage: Usage = getattr(e, "usage", Usage())
-            spent += costs.record(
+            spent += _record(
                 db,
                 provider=r["provider"],
                 model=r["model"],
@@ -127,14 +136,14 @@ def run(
                 cache_write_tokens=usage.cache_write_tokens,
                 cache_read_tokens=usage.cache_read_tokens,
                 **record,
-            ).cost_inr
+            )
             last = e
             if isinstance(e, Refused):
                 raise
             notes.append(f"{r['provider']}:{r['model']} failed ({e}); fell back")
             continue
         u = result.usage
-        spent += costs.record(
+        spent += _record(
             db,
             provider=result.provider,
             model=result.model,
@@ -143,7 +152,7 @@ def run(
             cache_write_tokens=u.cache_write_tokens,
             cache_read_tokens=u.cache_read_tokens,
             **record,
-        ).cost_inr
+        )
         result.prompt_version, result.task, result.notes, result.cost_inr = prompt.version, task, notes, spent
         return result
     raise last or LLMError(f"no model answered for {task}")

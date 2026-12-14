@@ -18,7 +18,7 @@ from typing import Any
 
 import yaml
 from pydantic import BaseModel, Field
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
 from aimantra.channels.models import Channel
@@ -390,16 +390,42 @@ def merge_same_stories(db: Session, now: datetime | None = None) -> int:
     return merged
 
 
+LOCK_KEY = 4_200_401  # Postgres advisory lock: one scoring run at a time, job or not
+
+
 def run_all(db: Session, now: datetime | None = None) -> dict[str, int]:
-    """The scoring job: merge, score new stories, refresh the rest. Stops AI work at the budget cap."""
+    """The scoring job: merge, score new stories, refresh the rest. Stops AI work at the budget cap.
+    If another run holds the lock, this one does nothing (no duplicate paid calls)."""
     now = now or utcnow()
-    out = {"merged": 0, "scored": 0, "refreshed": 0, "budget_reached": 0}
+    out = {"merged": 0, "scored": 0, "refreshed": 0, "budget_reached": 0, "skipped": 0}
+    # held on its own connection: the session's connection changes after every commit
+    with db.get_bind().connect().execution_options(isolation_level="AUTOCOMMIT") as lock:  # type: ignore[union-attr]
+        if not lock.scalar(text("SELECT pg_try_advisory_lock(:k)"), {"k": LOCK_KEY}):
+            out["skipped"] = 1
+            return out
+        try:
+            try:
+                out["merged"] = merge_same_stories(db, now)
+                out["scored"] = score_new(db, now)
+            except BudgetExceeded:
+                db.rollback()
+                out["budget_reached"] = 1
+                log.warning("scoring_budget_reached")
+            out["refreshed"] = refresh(db, now)
+        finally:
+            lock.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": LOCK_KEY})
+    return out
     try:
-        out["merged"] = merge_same_stories(db, now)
-        out["scored"] = score_new(db, now)
-    except BudgetExceeded:
+        try:
+            out["merged"] = merge_same_stories(db, now)
+            out["scored"] = score_new(db, now)
+        except BudgetExceeded:
+            db.rollback()
+            out["budget_reached"] = 1
+            log.warning("scoring_budget_reached")
+        out["refreshed"] = refresh(db, now)
+    finally:
         db.rollback()
-        out["budget_reached"] = 1
-        log.warning("scoring_budget_reached")
-    out["refreshed"] = refresh(db, now)
+        db.connection().execute(text("SELECT pg_advisory_unlock(:k)"), {"k": LOCK_KEY})
+        db.commit()
     return out
