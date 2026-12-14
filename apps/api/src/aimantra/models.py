@@ -1,5 +1,6 @@
 """Every domain module's models, imported so Alembic and the app see one complete metadata."""
 
+from aimantra.assets import models as asset_models
 from aimantra.channels import models as channel_models
 from aimantra.core import costs as cost_models
 from aimantra.core import flags as feature_flags
@@ -11,6 +12,7 @@ from aimantra.topics import models as topic_models
 from aimantra.trends import models as trend_models
 
 __all__ = [
+    "asset_models",
     "channel_models",
     "cost_models",
     "editorial_models",

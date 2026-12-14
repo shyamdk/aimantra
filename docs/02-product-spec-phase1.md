@@ -113,7 +113,7 @@ Sources: RSS feeds you approve; Wikipedia most-viewed pages (official free API);
 **Start from a prompt:** a "New video from a prompt" box on the same screen. Anyone on the team (Owner, Editor or Reviewer) types a prompt, and can optionally:
 - set the style (photo story, stick figure, illustrated, kinetic text), length and tone, overriding the channel defaults for this video only;
 - add links to use as starting sources for research;
-- attach their own images, which go into the asset library with "my own photo" provenance (available once F7 ships; until then, prompts take text and links only).
+- attach their own images, which go into the asset library with "my own photo" provenance (up to 6 a prompt; built in F7).
 
 The prompt is turned into a **topic brief** (title, angle, key questions to answer, style, length) that the user can edit before pressing **Generate**. The brief gets a channel-fit score with a reason, but it has no momentum or trend score, so it is shown separately from the trend ranking and marked "From a prompt".
 

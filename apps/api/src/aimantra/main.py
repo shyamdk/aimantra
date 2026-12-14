@@ -11,6 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from aimantra import __version__
+from aimantra.assets.routes import router as assets_router
 from aimantra.channels.routes import router as channel_router
 from aimantra.core.config import get_settings
 from aimantra.core.errors import AppError
@@ -35,6 +36,7 @@ ROUTERS = (
     topics_router,
     research_router,
     editorial_router,
+    assets_router,
 )
 
 

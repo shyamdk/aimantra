@@ -137,6 +137,16 @@ def _scene(index: int, narration: str, claim_ids: list[str], style: str = "stick
         "motion": "none",
         "emphasis": [],
     }
+    if style == "photo_story":
+        visual = {
+            **visual,
+            "kind": "photo",
+            "characters": [],
+            "props": [],
+            "background": None,
+            "asset_hint": "a crater on the Moon" if "crater" in narration else "the night sky",
+            "motion": "slow_zoom_in",
+        }
     if style == "kinetic_text":
         visual = {
             **visual,
@@ -166,10 +176,10 @@ def storyboard(system: str, user: str) -> BaseModel:
     scenes = [
         _scene(0, f"The mission launched in December. {words}", refs[:1]),
         _scene(1, f"It carries twelve instruments. {words}", refs[1:2], "kinetic_text"),
-        _scene(2, f"Scientists found 3 new craters. {words}", []),
+        _scene(2, f"Scientists found 3 new craters. {words}", [], "photo_story"),
         _scene(3, f"Here is why it matters. {words}", []),
         _scene(4, f"What comes next is exciting. {words}", []),
-        _scene(5, f"So look up tonight. {words}", []),
+        _scene(5, f"So look up tonight. {words}", [], "photo_story"),
     ]
     payload = {
         "title": "The Moon mission",
@@ -187,6 +197,38 @@ def storyboard(system: str, user: str) -> BaseModel:
     return sb.storyboard_model().model_validate(payload)
 
 
+def image_screen(system: str, user: str) -> BaseModel:
+    """Passes, with a description and tags; a file named like "gore" is flagged high for violence."""
+    from aimantra.safety.service import CategoryScores, ImageVerdict
+
+    bad = "gore" in user.lower()
+    cats = {k: "none" for k in CategoryScores.model_fields}
+    if bad:
+        cats["graphic_violence"] = "high"
+    return ImageVerdict.model_validate(
+        {
+            "categories": cats,
+            "banned_topic": "",
+            "reason": "Graphic injury." if bad else "An ordinary science photo.",
+            "description": "A grey cratered surface of the Moon under black sky.",
+            "tags": ["moon", "crater", "Space"],
+        }
+    )
+
+
+def suggest_assets(system: str, user: str) -> BaseModel:
+    """Suggests the first image for every scene listed, plus one invented ref (which must be dropped)."""
+    from aimantra.assets.schemas import SuggestionsOut
+
+    scenes = [int(n) for n in re.findall(r"^scene (\d+):", _between("scenes", user), re.MULTILINE)]
+    out = [
+        {"scene_index": n, "asset_ref": "a1", "fit": 4, "reason": "Shows a crater, as the line says."}
+        for n in scenes
+    ]
+    out.append({"scene_index": scenes[0], "asset_ref": "a99", "fit": 5, "reason": "Invented."})
+    return SuggestionsOut.model_validate({"suggestions": out})
+
+
 def scene_rewrite(system: str, user: str) -> BaseModel:
     from aimantra.editorial import storyboard as sb
 
@@ -202,6 +244,7 @@ class Call:
     user: str
     model: str
     tools: tuple[str, ...] = ()
+    images: int = 0
 
 
 @dataclass
@@ -220,6 +263,8 @@ class FakeLLM:
             "ResearchOut": research,
             "Storyboard": storyboard,
             "SceneOut": scene_rewrite,
+            "ImageVerdict": image_screen,
+            "SuggestionsOut": suggest_assets,
             **self.responders,
         }
 
@@ -239,8 +284,11 @@ class FakeLLM:
         effort: str,
         tools: tuple[str, ...] = (),
         max_tokens: int | None = None,
+        images: tuple[Any, ...] = (),
     ) -> LLMResult[T]:
-        self.calls.append(Call(schema.__name__, system, user, model, tools))
+        if images and self.name != "claude":
+            raise LLMError("local models aren't used for images")
+        self.calls.append(Call(schema.__name__, system, user, model, tools, len(images)))
         fn = self.responders.get(schema.__name__)
         if fn is None:
             raise LLMError(f"fake has no answer for {schema.__name__}")

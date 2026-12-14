@@ -107,6 +107,7 @@ def topics_out(db: Session, stories: list[Story]) -> list[TopicOut]:
                 text=p.text,
                 options=p.options,
                 source_urls=p.source_urls,
+                asset_ids=p.asset_ids,
                 author_id=author.id,
                 author_name=author.name or author.email,
                 created_at=p.created_at,
@@ -250,11 +251,26 @@ def _brief_from_ai(
     )
 
 
+def _check_images(db: Session, asset_ids: list[uuid.UUID]) -> None:
+    """Attached images must be in the library (uploaded first, so they are checked, cleaned and
+    screened like any other) and not removed or blocked."""
+    from aimantra.assets.models import Asset, AssetSafety
+
+    for aid in asset_ids:
+        a = db.get(Asset, aid)
+        if a is None or a.removed_at is not None:
+            raise AppError(422, "unknown_image", "One of the attached images isn't in the library.")
+        if a.safety_status == AssetSafety.blocked:
+            name = a.filename or "an attached image"
+            raise AppError(422, "blocked_image", f"The safety check blocked {name}.")
+
+
 def create_prompt(
     db: Session, *, actor: User, body: PromptCreate, resolver: Resolver = system_resolver
 ) -> PromptResult:
     """Save the prompt as typed, screen it, and (unless blocked) write a brief and a prompt story."""
     _check_links(body.source_urls, resolver)
+    _check_images(db, body.asset_ids)
     channel = get_channel(db)
     pid = uuid.uuid4()
     screened = "\n".join(
@@ -276,7 +292,7 @@ def create_prompt(
         text=body.text,
         options=body.options.model_dump(exclude_none=True, mode="json"),
         source_urls=body.source_urls,
-        asset_ids=[],
+        asset_ids=[str(a) for a in dict.fromkeys(body.asset_ids)],
         safety_status=verdict.decision,
         safety_reason=verdict.reason,
         author_id=actor.id,

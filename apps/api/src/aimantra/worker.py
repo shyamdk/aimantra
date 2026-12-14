@@ -19,6 +19,7 @@ app = procrastinate.App(
         "aimantra.topics.jobs",
         "aimantra.research.jobs",
         "aimantra.editorial.jobs",
+        "aimantra.assets.jobs",
     ],
 )
 configure_logging(get_settings().log_level, get_settings().log_json)  # every task logs the same way

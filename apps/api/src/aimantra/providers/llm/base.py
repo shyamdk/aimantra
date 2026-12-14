@@ -37,6 +37,14 @@ class Usage:
         return Usage(*(a + b for a, b in zip(astuple(self), astuple(other), strict=True)))
 
 
+@dataclass(frozen=True)
+class Image:
+    """An image sent with the user turn (F7: safety screen and asset suggestions)."""
+
+    media_type: str  # image/jpeg, image/png or image/webp
+    data: bytes
+
+
 @dataclass
 class LLMResult[R: BaseModel]:
     parsed: R
@@ -66,4 +74,5 @@ class LLMProvider(Protocol):
         effort: str,
         tools: tuple[str, ...] = (),
         max_tokens: int | None = None,
+        images: tuple[Image, ...] = (),
     ) -> LLMResult[T]: ...

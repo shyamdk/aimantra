@@ -136,6 +136,7 @@ describe("Topics", () => {
       text: "Who wins the election?",
       options: {},
       source_urls: ["https://a.example", "https://b.example"],
+      asset_ids: [],
     });
   });
 });

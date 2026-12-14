@@ -17,12 +17,12 @@ from sqlalchemy.orm import Session
 
 from aimantra.core import costs
 from aimantra.core.config import get_settings
-from aimantra.providers.llm.base import LLMError, LLMProvider, LLMResult, Refused, T, Usage
+from aimantra.providers.llm.base import Image, LLMError, LLMProvider, LLMResult, Refused, T, Usage
 
 PROMPTS = Path(__file__).resolve().parents[4] / "prompts"
 _VERSION = re.compile(r"^v(\d+)\.md$")
 
-__all__ = ["LLMError", "LLMResult", "Prompt", "Refused", "load_prompt", "providers", "run"]
+__all__ = ["Image", "LLMError", "LLMResult", "Prompt", "Refused", "load_prompt", "providers", "run"]
 
 
 @dataclass(frozen=True)
@@ -122,6 +122,7 @@ def run(
     subject_type: str | None = None,
     subject_id: object | None = None,
     content_item_id: Any = None,
+    images: tuple[Image, ...] = (),
 ) -> LLMResult[T]:
     """Call the model routed for `task`. Raises LLMError (or Refused) when no usable answer came back,
     and BudgetExceeded before a paid call once the monthly cap is reached."""
@@ -154,6 +155,7 @@ def run(
                 effort=r.get("effort", "low"),
                 tools=tuple(r.get("tools", ())),
                 max_tokens=r.get("max_tokens"),
+                images=images,
             )
         except LLMError as e:
             usage: Usage = getattr(e, "usage", Usage())

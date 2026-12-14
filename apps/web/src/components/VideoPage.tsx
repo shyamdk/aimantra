@@ -4,16 +4,18 @@ import { useEffect, useState } from "react";
 
 import { Research } from "@/components/Research";
 import { Script } from "@/components/Script";
+import { Visuals } from "@/components/Visuals";
 import { useSession } from "@/components/SessionProvider";
 import type { BoardCard, Member } from "@/lib/script";
 import { api } from "@/lib/session";
 
 const TABS = [
   { key: "script", label: "Script" },
+  { key: "visuals", label: "Pictures" },
   { key: "research", label: "Research" },
 ] as const;
 
-/** One video: its script (F6) and its research (F5), one tab each. */
+/** One video: its script (F6), its pictures (F7) and its research (F5), one tab each. */
 export function VideoPage({ id }: { id: string }) {
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("script");
   return (
@@ -33,7 +35,7 @@ export function VideoPage({ id }: { id: string }) {
           </button>
         ))}
       </div>
-      {tab === "script" ? <Script id={id} /> : <Research id={id} />}
+      {tab === "script" ? <Script id={id} /> : tab === "visuals" ? <Visuals id={id} /> : <Research id={id} />}
     </div>
   );
 }
