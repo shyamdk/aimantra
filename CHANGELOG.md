@@ -4,6 +4,8 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-14
+
 ### Added
 - F5 research pack: Generate now moves a video to Research and starts research by itself. It reads the source
   articles (robots.txt respected; paywalls and logins recorded, never bypassed), searches the web with Claude Opus
