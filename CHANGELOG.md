@@ -4,6 +4,8 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-14
+
 ### Added
 - F1 team access: Sign in with Google (invite-only; no passwords), 14-day sessions, sign-out, an emergency
   one-time sign-in link (`make login-link`), `make create-owner`, Owner/Editor/Reviewer roles checked on every
