@@ -96,8 +96,8 @@ Repository, CI, local dev environment, local "studio" environment, release scrip
 **Done when:** `make dev` starts everything; `make test` passes in CI; `make release` produces a tagged release running in the studio environment; a backup and restore has been tested once.
 
 ### F1 · Team access: sign-in, roles and activity (M)
-The Owner invites people by email link. Sign-in with email and password (strong hashing, rate-limited attempts, sessions that expire). Roles and the approval rule from §3. A People screen (Owner only). An activity log of who did what. Private-network access for teammates (spike: Tailscale versus Cloudflare Tunnel with Access).
-**Done when:** every screen and API call except health checks requires sign-in; each role can do exactly what §3 allows, tested for every endpoint; a teammate on another computer can reach studio over the private network and nobody else can; every action shows who did it.
+**Sign in with Google.** The Owner invites people by adding their Google email address and a role; only invited accounts can sign in, and no passwords are stored. Sessions expire and can be revoked. An emergency one-time sign-in link can be printed on the host laptop if Google sign-in is unavailable. Roles and the approval rule from §3. A People screen (Owner only). An activity log of who did what. Private-network access for teammates (spike: Tailscale versus Cloudflare Tunnel with Access).
+**Done when:** every screen and API call except health checks requires sign-in; a Google account that wasn't invited is refused; each role can do exactly what §3 allows, tested for every endpoint; a teammate on another computer can reach studio over the private network and nobody else can; every action shows who did it.
 
 ### F2 · Channel profile (S)
 One channel profile: name, niche, audience, tone, content pillars, banned topics, default visual style, voice, music mood, caption style, colours and fonts, pronunciation list, target length.

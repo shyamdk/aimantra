@@ -122,9 +122,10 @@ All tables have `id` (UUID), `created_at`, `updated_at`. Text that may later be 
 | `safety_checks` | Moderation results | subject_type, subject_id, policy_version, provider, category, severity, decision, details |
 | `audit_events` | Who did what (the activity log) | actor_id (null for system jobs), action, subject_type, subject_id, data (json) |
 | `feature_flags` | Release control | key, enabled, notes |
-| `users` | People on the team (F1) | email (unique), name, password_hash, role (owner / editor / reviewer), status (invited / active / disabled), last_seen_at |
+| `users` | People on the team (F1) | email (unique), name, avatar_url, google_sub (unique, set at first sign-in), role (owner / editor / reviewer), status (invited / active / disabled), last_seen_at |
 | `sessions` | Signed-in sessions | user_id, token_hash, created_at, expires_at, ip, user_agent |
-| `invites` | Pending invitations | email, role, token_hash, expires_at, invited_by, accepted_at |
+| `invites` | Pending invitations (an allowed Google email and its role) | email, role, expires_at, invited_by, accepted_at |
+| `login_links` | Emergency one-time sign-in links (F1) | user_id, token_hash, expires_at (15 min), used_at, created_by_cli (bool) |
 | `team_settings` | Team-wide rules | approval_rule_enabled, monthly_cap_inr |
 | `comments` | Discussion (F6, F10) | subject_type (content_version / render), subject_id, scene_index (nullable), author_id, body, resolved_by, resolved_at |
 | `notifications` | In-app alerts | user_id, kind, subject_type, subject_id, read_at |
@@ -322,7 +323,10 @@ class Publisher(Protocol):
 ## 14. Security and secrets
 
 - **Network:** the services bind to `127.0.0.1` on the host laptop. Teammates reach studio only through a private tunnel: either Tailscale (`tailscale serve`, HTTPS inside the team's private network; a paid plan, because the free plan is non-commercial), or Cloudflare Tunnel with Cloudflare Access (free tier, needs the domain on Cloudflare; Access checks the person's email before any traffic reaches the laptop). The F1 spike picks one. Never a public port, never Tailscale Funnel.
-- **Sign-in (F1):** email and password, hashed with Argon2id; invite-only (no self sign-up); login attempts rate-limited; server-side sessions in an httpOnly, Secure, SameSite cookie, 14-day expiry, revocable by the Owner; CSRF protection on state-changing requests. Use an established library for hashing and sessions; don't hand-roll crypto. Passkeys or a second factor can follow later.
+- **Sign-in (F1): Google (OpenID Connect), invite-only.** Authorization-code flow run by the backend: a random `state` and nonce in a short-lived cookie, PKCE, the code exchanged server-side, and only a **verified** Google email accepted. The email must match an active user or an unexpired invite (no self sign-up); the Google subject ID is stored at first sign-in and must match afterwards. Scopes: `openid email profile` only. No passwords are stored.
+- **Sessions:** server-side sessions in an httpOnly, SameSite=Lax cookie (Secure whenever served over https), 14-day expiry, revocable by the Owner; disabling a user ends their sessions at once. CSRF protection on state-changing requests. Sign-in attempts are rate-limited per IP.
+- **Emergency access:** `make login-link EMAIL=…` (host laptop only) prints a one-time sign-in link valid for 15 minutes, for when Google sign-in is unavailable. Its use is recorded in the activity log.
+- **Google client:** Google Cloud project "AI Mantra", OAuth client "AI Mantra studio" (web application), consent screen in Testing mode with the team's Gmail accounts as test users. Redirect URIs: `http://localhost:3000/api/auth/google/callback` (dev), `http://localhost:3100/api/auth/google/callback` (studio), plus the tunnel's https address once chosen. Keys `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` live in `.env.dev` / `.env.studio` only.
 - **Authorisation:** one permission check per endpoint, by role (02 §3), enforced in the API, not only hidden in the UI. Tests call every endpoint as each role.
 - **Secrets:** only the Owner can see or change API keys and platform connections; keys are never sent to the browser.
 - Secrets live in `.env` (git-ignored) and are documented in `.env.example`. Platform OAuth tokens are encrypted at rest (Fernet key from the environment) and never logged.
