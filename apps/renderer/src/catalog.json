@@ -1,0 +1,11 @@
+{
+  "version": "1",
+  "about": "What the renderer can draw (docs/03 §9.1-9.2). The API builds the storyboard schema from a copy of this file (apps/api/config/renderer_catalog.json, kept identical by `make catalog` and a test), so the AI can only choose things the renderer draws. Add a name here only together with its drawing code (F9).",
+  "styles": ["stick_figure", "photo_story", "illustrated", "kinetic_text"],
+  "poses": ["stand", "walk", "run", "point", "shrug", "think", "celebrate", "facepalm", "sit", "look_up", "hold_object", "explain", "surprised", "slump", "wave"],
+  "expressions": ["neutral", "happy", "surprised", "confused", "tired", "worried", "excited"],
+  "props": ["question_mark", "exclamation", "lightbulb", "magnifier", "clock", "calendar", "globe", "planet", "moon", "sun", "rocket", "satellite", "telescope", "microscope", "flask", "atom", "dna", "brain", "heart", "spine_diagram", "cell", "bacteria", "virus", "tree", "leaf", "water_drop", "flame", "snowflake", "cloud", "lightning", "mountain", "ocean_wave", "fish", "bird", "insect", "robot", "computer", "phone", "chip", "battery", "magnet", "gear", "ruler", "scale", "thermometer", "chart_up", "chart_down", "money", "book", "map_pin"],
+  "backgrounds": ["plain", "grid", "space", "sky", "lab", "classroom", "city", "nature", "ocean", "dark"],
+  "motions": ["none", "slow_zoom_in", "slow_zoom_out", "pan_left", "pan_right", "pan_up", "pan_down", "ken_burns"],
+  "text_visuals": ["text_burst", "big_number", "list", "quote", "versus"]
+}

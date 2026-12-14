@@ -17,6 +17,7 @@ from aimantra.core.errors import AppError
 from aimantra.core.flags import router as flags_router
 from aimantra.core.health import router as health_router
 from aimantra.core.logging import configure_logging, get_logger
+from aimantra.editorial.routes import router as editorial_router
 from aimantra.identity.routes import router as identity_router
 from aimantra.identity.service import IdentityError
 from aimantra.research.routes import router as research_router
@@ -33,6 +34,7 @@ ROUTERS = (
     trends_router,
     topics_router,
     research_router,
+    editorial_router,
 )
 
 

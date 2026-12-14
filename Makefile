@@ -6,7 +6,7 @@ NODE := source $(S)/lib.sh && use_node22 &&
 API := cd apps/api &&
 DEVENV := set -a && source .env.dev && set +a &&
 
-.PHONY: help setup dev dev-db dev-down test test-api test-web test-renderer lint types format eval eval-research \
+.PHONY: help setup dev dev-db dev-down test test-api test-web test-renderer lint types format eval eval-research catalog \
         migration migrate images release rollback studio-up studio-down studio-logs backup restore \
         restore-test smoke clean-media backup-schedule create-owner login-link tunnel-up tunnel-down \
         tunnel-status tunnel-logs
@@ -54,6 +54,9 @@ eval: ## live evals (Claude calls are paid; asks first): make eval [MODELS=claud
 
 eval-research: ## live research evals on Opus with web search (about ₹45 a case; asks first)
 	$(DEVENV) $(API) uv run python ../../evals/run.py --live --suite research --models "$(or $(MODELS),claude:claude-opus-5-5)" --gate "$(or $(MODELS),claude:claude-opus-5-5)"
+
+catalog: ## copy the renderer's catalog (poses, props, …) to the API, which builds the storyboard schema from it
+	cp apps/renderer/src/catalog.json apps/api/config/renderer_catalog.json
 
 eval-offline: ## grade recorded eval answers (no network, no cost; what CI runs)
 	python3 evals/run.py --offline

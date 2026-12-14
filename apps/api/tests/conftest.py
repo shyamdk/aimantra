@@ -64,7 +64,8 @@ def test_database(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
 
 IDENTITY_TABLES = "audit_events, sessions, login_links, invites, users"
 CONTENT_TABLES = (
-    "claim_sources, claims, pack_articles, research_packs, cost_entries, safety_checks, content_items, "
+    "notifications, comments, approvals, content_versions, claim_sources, claims, pack_articles, "
+    "research_packs, cost_entries, safety_checks, content_items, "
     "story_scores, story_items, stories, topic_prompts, "
     "raw_items, trend_sources, channels, feature_flags"
 )
