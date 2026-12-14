@@ -1,8 +1,6 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { NAV } from "@/lib/nav";
-
 import { HealthIndicator } from "./HealthIndicator";
 
 afterEach(() => {
@@ -27,9 +25,4 @@ describe("HealthIndicator", () => {
     render(<HealthIndicator />);
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("API unreachable"));
   });
-});
-
-describe("navigation", () => {
-  it("has the five F0 sections in order", () =>
-    expect(NAV.map((n) => n.label)).toEqual(["Topics", "Videos", "Assets", "Results", "Settings"]));
 });

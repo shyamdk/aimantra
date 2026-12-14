@@ -72,7 +72,7 @@ The channel is a configuration, not code, so this choice can change in F2 withou
 | Voice (ElevenLabs-class subscription) | about 2,000 | Enough for roughly 80 one-minute videos |
 | AI images (only for the `illustrated` style) | 0–1,500 | Stick figure and photo-story styles cost nothing to generate |
 | Music | 0–1,000 | Own or licensed library |
-| Private team access | 0–1,500 | Cloudflare Tunnel + Access has a free tier; Tailscale's free plan is for non-commercial use only, so a business needs its paid plan. Chosen in F1. |
+| Private team access | 0 | Cloudflare Tunnel + Access (chosen in F1, D25): free for up to 50 users. Tailscale's free plan is for non-commercial use only, so it would have needed its paid plan. |
 | Domain, email, misc. | 200–500 | |
 | **Total** | **about 5,000–11,500** | Hard monthly cap set in the app (F13) |
 

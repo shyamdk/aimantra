@@ -4,6 +4,17 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+### Added
+- F1 team access: Sign in with Google (invite-only; no passwords), 14-day sessions, sign-out, an emergency
+  one-time sign-in link (`make login-link`), `make create-owner`, Owner/Editor/Reviewer roles checked on every
+  endpoint, a People screen (invite, change role, disable, sign out everywhere), the activity log, and the
+  approval-rule setting.
+- Teammates reach studio at https://studio.aimantra.net through Cloudflare Tunnel with Cloudflare Access (D25);
+  `make tunnel-up` / `tunnel-down` / `tunnel-status` / `tunnel-logs`.
+
+### Fixed
+- Alembic log lines printed their format string instead of the message.
+
 ## [0.1.0] - 2026-12-14
 
 ### Added

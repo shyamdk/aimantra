@@ -6,6 +6,7 @@ from logging.config import fileConfig
 
 from alembic import context
 
+import aimantra.models  # noqa: F401  (registers every table)
 from aimantra.core.db import Base, get_engine
 
 config = context.config

@@ -1,0 +1,9 @@
+# Copy to ~/.cloudflared/config.yml (one-time setup, docs/04 §1). The credentials file is a secret:
+# it stays in ~/.cloudflared and never goes into git.
+tunnel: <TUNNEL-ID>
+credentials-file: /Users/<you>/.cloudflared/<TUNNEL-ID>.json
+ingress:
+  # studio's web app only; the API, database and renderer are never exposed
+  - hostname: studio.aimantra.net
+    service: http://127.0.0.1:3100
+  - service: http_status:404

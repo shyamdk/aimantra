@@ -10,7 +10,7 @@ export default function Home() {
         <p className="text-zinc-600">From trending topics and your own prompts to researched, approved short videos.</p>
       </div>
       <ul className="grid gap-3 sm:grid-cols-2">
-        {NAV.map((n) => (
+        {NAV.filter((n) => !n.permission).map((n) => (
           <li key={n.href}>
             <Link href={n.href} className="block rounded-lg border border-zinc-200 p-4 hover:border-zinc-400">
               <div className="font-medium">{n.label}</div>
