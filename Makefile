@@ -8,7 +8,8 @@ DEVENV := set -a && source .env.dev && set +a &&
 
 .PHONY: help setup dev dev-db dev-down test test-api test-web test-renderer lint types format eval \
         migration migrate images release rollback studio-up studio-down studio-logs backup restore \
-        restore-test smoke clean-media backup-schedule
+        restore-test smoke clean-media backup-schedule create-owner login-link tunnel-up tunnel-down \
+        tunnel-status tunnel-logs
 
 help: ## list targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[1m%-16s\033[0m %s\n", $$1, $$2}'
@@ -99,3 +100,23 @@ clean-media: ## purge studio render intermediates older than DAYS (default 14); 
 
 backup-schedule: ## install the nightly studio backup (launchd); make backup-schedule REMOVE=1 to remove
 	@$(S)/backup-schedule.sh $(if $(REMOVE),remove,install)
+
+create-owner: ## make someone an Owner: make create-owner EMAIL=you@gmail.com [STUDIO=1]
+	@test -n "$(EMAIL)" || (echo "usage: make create-owner EMAIL=you@gmail.com [STUDIO=1]" && exit 2)
+	@STUDIO=$(STUDIO) $(S)/admin.sh create-owner '$(EMAIL)'
+
+login-link: ## print a one-time 15-minute sign-in link: make login-link EMAIL=… [STUDIO=1]
+	@test -n "$(EMAIL)" || (echo "usage: make login-link EMAIL=you@gmail.com [STUDIO=1]" && exit 2)
+	@STUDIO=$(STUDIO) $(S)/admin.sh login-link '$(EMAIL)'
+
+tunnel-up: ## start the Cloudflare Tunnel for studio (installs the LaunchAgent if needed)
+	@$(S)/tunnel.sh up
+
+tunnel-down: ## stop the Cloudflare Tunnel
+	@$(S)/tunnel.sh down
+
+tunnel-status: ## is the tunnel running and connected?
+	@$(S)/tunnel.sh status
+
+tunnel-logs: ## follow the tunnel log
+	@$(S)/tunnel.sh logs

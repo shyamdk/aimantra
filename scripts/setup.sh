@@ -20,7 +20,8 @@ say "env files"
 [[ -f .env.dev ]] || { cp .env.example .env.dev; echo "  created .env.dev"; }
 if [[ ! -f .env.studio ]]; then
   pw="$(openssl rand -hex 24)"
-  sed -e "s/^ENV=dev/ENV=studio/" -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$pw/" .env.example > .env.studio
+  sed -e "s/^ENV=dev/ENV=studio/" -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$pw/" \
+    -e "s|^PUBLIC_ORIGINS=.*|PUBLIC_ORIGINS=http://localhost:3100|" .env.example > .env.studio
   chmod 600 .env.studio; echo "  created .env.studio (random database password)"
 fi
 say "setup done: next run make dev"

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Template: `make tunnel-up` fills in the @…@ paths and installs it in ~/Library/LaunchAgents. -->
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.aimantra.tunnel</string>
+  <key>ProgramArguments</key><array>
+    <string>@CLOUDFLARED@</string><string>tunnel</string>
+    <string>--config</string><string>@CONFIG@</string>
+    <string>run</string><string>aimantra-studio</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>10</integer>
+  <key>StandardOutPath</key><string>@LOG@</string>
+  <key>StandardErrorPath</key><string>@LOG@</string>
+</dict></plist>

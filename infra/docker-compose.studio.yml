@@ -8,6 +8,10 @@ x-app-env: &app-env
   DATABASE_URL: postgresql://aimantra:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.studio}@db:5432/aimantra_studio
   MEDIA_ROOT: /media
   RENDERER_URL: http://renderer:3200
+  # sign-in (F1): Google client and the addresses people open studio at (docs/03 §14)
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  PUBLIC_ORIGINS: ${PUBLIC_ORIGINS:-http://localhost:3100}
 services:
   db:
     image: postgres:17.6-bookworm
