@@ -4,6 +4,8 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-14
+
 ### Added
 - F4 topic inbox: trend stories are scored for the channel every 15 minutes (fit, momentum, novelty, visual,
   source confidence, each shown with a one-line reason) and ranked; weights live in `config/scoring/v<N>.yaml`
