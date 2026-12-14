@@ -4,6 +4,8 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-14
+
 ### Added
 - F3 trend sources and ingestion: 15 approved sources seeded (RSS feeds, Wikipedia most viewed, and the YouTube
   Science & Technology chart, off until `YOUTUBE_API_KEY` is set). Fetched every 1–3 hours by the worker, plus
