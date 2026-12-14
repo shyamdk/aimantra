@@ -52,7 +52,7 @@ format: ## auto-format all code
 eval: ## live evals (Claude calls are paid; asks first): make eval [MODELS=claude:claude-haiku-5-5,ollama:gpt-oss:20b]
 	$(DEVENV) $(API) uv run python ../../evals/run.py --live --models "$(or $(MODELS),claude:claude-haiku-5-5)"
 
-eval-research: ## live research evals on Opus with web search (about ₹35 a case; asks first)
+eval-research: ## live research evals on Opus with web search (about ₹45 a case; asks first)
 	$(DEVENV) $(API) uv run python ../../evals/run.py --live --suite research --models "$(or $(MODELS),claude:claude-opus-5-5)" --gate "$(or $(MODELS),claude:claude-opus-5-5)"
 
 eval-offline: ## grade recorded eval answers (no network, no cost; what CI runs)
