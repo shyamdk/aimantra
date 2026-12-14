@@ -26,6 +26,7 @@ from aimantra.editorial.models import ContentItem
 from aimantra.identity.models import AuditEvent, TeamSettings, User
 from aimantra.providers import llm as llm_module
 from aimantra.providers.llm import LLMError, Refused
+from aimantra.research.models import PackStatus, ResearchPack
 from aimantra.safety import service as safety
 from aimantra.safety.models import SafetyCheck
 from aimantra.safety.service import SafetyVerdict
@@ -490,9 +491,7 @@ def test_shortlist_reject_and_pick(db: Session, login: Login, make_user: MakeUse
     assert c.post(f"/api/topics/{uuid.uuid4()}/status", json={"status": "picked"}).status_code == 404
 
 
-def test_generate_creates_an_idea_from_a_trend_or_a_prompt(
-    db: Session, login: Login, make_user: MakeUser
-) -> None:
+def test_generate_creates_a_video_and_queues_research(db: Session, login: Login, make_user: MakeUser) -> None:
     s = add_story(db, "NASA moon rover finds ice")
     ed = make_user("ed@example.com", "editor")
     c = login(ed)
@@ -507,11 +506,16 @@ def test_generate_creates_an_idea_from_a_trend_or_a_prompt(
 
     videos = c.get("/api/videos").json()
     assert [(v["origin"], v["status"], v["created_by_name"]) for v in videos] == [
-        ("prompt", "idea", "ed@example.com"),
-        ("trend", "idea", "ed@example.com"),
+        ("prompt", "research", "ed@example.com"),
+        ("trend", "research", "ed@example.com"),
     ]
     item = db.get(ContentItem, uuid.UUID(videos[1]["id"]))
     assert item is not None and item.created_by == ed.id
+    # each video has its first research pack, queued for the worker (F5)
+    packs = db.scalars(select(ResearchPack).order_by(ResearchPack.created_at)).all()
+    assert [(p.number, p.status) for p in packs] == [(1, PackStatus.queued), (1, PackStatus.queued)]
+    jobs = db.execute(text("SELECT task_name, status FROM procrastinate_jobs")).all()
+    assert sorted(jobs) == [("research.run_pack", "todo")] * 2
     # a topic with a video can't be rejected or re-briefed any more
     assert c.post(f"/api/topics/{s.id}/status", json={"status": "rejected"}).status_code == 409
 

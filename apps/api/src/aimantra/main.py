@@ -19,12 +19,21 @@ from aimantra.core.health import router as health_router
 from aimantra.core.logging import configure_logging, get_logger
 from aimantra.identity.routes import router as identity_router
 from aimantra.identity.service import IdentityError
+from aimantra.research.routes import router as research_router
 from aimantra.topics.routes import router as topics_router
 from aimantra.trends.routes import router as trends_router
 
 ERROR_STATUS = {"not_found": 404, "exists": 409, "last_owner": 409}
 # Every router the app serves. The role-matrix test walks this list (docs/05 F1).
-ROUTERS = (health_router, identity_router, channel_router, flags_router, trends_router, topics_router)
+ROUTERS = (
+    health_router,
+    identity_router,
+    channel_router,
+    flags_router,
+    trends_router,
+    topics_router,
+    research_router,
+)
 
 
 def create_app() -> FastAPI:
