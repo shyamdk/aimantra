@@ -17,6 +17,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from fake_google import FakeGoogle
+from fake_llm import FakeLLM
 
 if TYPE_CHECKING:
     from aimantra.identity.models import User
@@ -62,7 +63,10 @@ def test_database(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
 # ---------------------------------------------------------------- identity (F1) fixtures
 
 IDENTITY_TABLES = "audit_events, sessions, login_links, invites, users"
-CONTENT_TABLES = "story_items, stories, raw_items, trend_sources, channels, feature_flags"
+CONTENT_TABLES = (
+    "cost_entries, safety_checks, content_items, story_scores, story_items, stories, topic_prompts, "
+    "raw_items, trend_sources, channels, feature_flags"
+)
 
 
 @pytest.fixture
@@ -79,12 +83,26 @@ def db() -> Iterator[Session]:
     migrate.apply_seeds()  # fresh copies of the seeded channel and sources for every test
     with get_engine().begin() as conn:
         conn.execute(text(f"TRUNCATE {IDENTITY_TABLES} CASCADE"))
-        conn.execute(text("UPDATE team_settings SET approval_rule_enabled = true"))
+        conn.execute(text("UPDATE team_settings SET approval_rule_enabled = true, monthly_cap_inr = 2000"))
     from aimantra.identity.deps import signin_limiter
 
     signin_limiter.reset()
     with session_factory()() as s:
         yield s
+
+
+@pytest.fixture(autouse=True)
+def llm() -> Iterator[FakeLLM]:
+    """Every test gets fake AI providers: no network, no paid calls. The local (Ollama) one fails by
+    default, so a local route falls back to the fake Claude like a missing model would."""
+    from aimantra.providers import llm as llm_module
+
+    fake = FakeLLM("claude")
+    local = FakeLLM("ollama", responders={})
+    local.responders.clear()
+    llm_module.set_providers({"claude": fake, "ollama": local})
+    yield fake
+    llm_module.set_providers(None)
 
 
 @pytest.fixture

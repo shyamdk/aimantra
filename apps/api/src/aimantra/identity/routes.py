@@ -9,9 +9,10 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import RedirectResponse, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from aimantra.core.config import get_settings
+from aimantra.core.costs import DEFAULT_CAP_INR
 from aimantra.core.logging import get_logger
 from aimantra.identity import service
 from aimantra.identity.deps import (
@@ -25,7 +26,7 @@ from aimantra.identity.deps import (
     signin_rate_limit,
 )
 from aimantra.identity.google import GoogleError, GoogleOIDC
-from aimantra.identity.models import Invite, Role, User, UserStatus
+from aimantra.identity.models import Invite, Role, TeamSettings, User, UserStatus
 from aimantra.identity.permissions import Permission, permissions_for
 from aimantra.identity.service import Current, IdentityError
 from aimantra.identity.tokens import csrf_for, new_token, same
@@ -308,10 +309,19 @@ def activity(
 
 class TeamSettingsOut(BaseModel):
     approval_rule_enabled: bool
+    monthly_cap_inr: int  # paid AI calls stop once this month's spend reaches it
 
 
 class TeamSettingsPatch(BaseModel):
-    approval_rule_enabled: bool
+    model_config = ConfigDict(extra="forbid")
+
+    approval_rule_enabled: bool | None = None
+    monthly_cap_inr: int | None = Field(default=None, ge=0, le=1_000_000)
+
+
+def _settings_out(ts: TeamSettings) -> TeamSettingsOut:
+    cap = DEFAULT_CAP_INR if ts.monthly_cap_inr is None else ts.monthly_cap_inr
+    return TeamSettingsOut(approval_rule_enabled=ts.approval_rule_enabled, monthly_cap_inr=cap)
 
 
 @router.get("/team-settings")
@@ -320,13 +330,17 @@ def team_settings(
 ) -> TeamSettingsOut:
     ts = service.get_team_settings(db)
     db.commit()
-    return TeamSettingsOut(approval_rule_enabled=ts.approval_rule_enabled)
+    return _settings_out(ts)
 
 
 @router.patch("/team-settings")
 def patch_team_settings(
     body: TeamSettingsPatch, db: DB, cur: Annotated[Current, Depends(require(Permission.settings_manage))]
 ) -> TeamSettingsOut:
-    ts = service.set_approval_rule(db, actor=cur.user, enabled=body.approval_rule_enabled)
+    ts = service.get_team_settings(db)
+    if body.approval_rule_enabled is not None:
+        ts = service.set_approval_rule(db, actor=cur.user, enabled=body.approval_rule_enabled)
+    if body.monthly_cap_inr is not None:
+        ts = service.set_monthly_cap(db, actor=cur.user, cap_inr=body.monthly_cap_inr)
     db.commit()
-    return TeamSettingsOut(approval_rule_enabled=ts.approval_rule_enabled)
+    return _settings_out(ts)

@@ -5,9 +5,10 @@ from __future__ import annotations
 import enum
 import uuid
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, DateTime, Enum, ForeignKey, Integer, String, Text, Uuid
+from sqlalchemy import JSON, Boolean, DateTime, Enum, Float, ForeignKey, Integer, Numeric, String, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from aimantra.core.db import Base, Timestamped, utcnow
@@ -82,13 +83,42 @@ class Story(Timestamped, Base):
     origin: Mapped[StoryOrigin] = mapped_column(
         _enum(StoryOrigin, "story_origin"), nullable=False, default=StoryOrigin.trend
     )
-    prompt_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)  # foreign key added with topic_prompts (F4)
+    prompt_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("topic_prompts.id"))
     angle_note: Mapped[str | None] = mapped_column(Text)
     first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
     status: Mapped[StoryStatus] = mapped_column(
         _enum(StoryStatus, "story_status"), nullable=False, default=StoryStatus.new
     )
+    # F4: the editable topic brief (title, angle, key_questions, style, target_seconds, tone)
+    brief: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    # F4: the latest topic safety check (pass / review / block) and its reason; None = not checked yet
+    safety_status: Mapped[str | None] = mapped_column(String(16))
+    safety_reason: Mapped[str | None] = mapped_column(Text)
+    # F4: set when the newer story was merged into this one by the "same story?" check
+    merged_into_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("stories.id", ondelete="SET NULL")
+    )
+
+
+class StoryScore(Timestamped, Base):
+    """The current score of a trend story (docs/03 §7 step 4). `components` holds every part (0 to 1),
+    plus the AI's flags; `total` is recomputed from them whenever the weights version changes."""
+
+    __tablename__ = "story_scores"
+
+    story_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("stories.id", ondelete="CASCADE"), nullable=False, unique=True
+    )
+    weights_version: Mapped[str] = mapped_column(String(16), nullable=False)
+    components: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    total: Mapped[float] = mapped_column(Float, nullable=False, index=True)
+    reason: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    model: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    prompt_version: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    flags: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)  # banned_topic, outrage
+    # this story's share of its batch's AI cost, in ₹ (the ledger has the exact per-call entries)
+    cost_inr: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False, default=Decimal(0))
 
 
 class StoryItem(Timestamped, Base):

@@ -92,6 +92,12 @@ def same_story(a: str, b: str) -> bool:
     return key_tokens(a) == key_tokens(b) and similarity(a, b) >= MATCH_THRESHOLD and not swapped_words(a, b)
 
 
+def borderline(a: str, b: str) -> bool:
+    """Similar enough that a person might call them one story, but not matched by the rules above:
+    F4's "same story?" AI check decides these."""
+    return similarity(a, b) >= BORDERLINE and not same_story(a, b)
+
+
 def best_match(title: str, candidates: dict[object, list[str]]) -> object | None:
     """The candidate (story key → its item titles) this headline belongs to, or None for a new story."""
     best, best_score = None, 0.0

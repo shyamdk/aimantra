@@ -93,12 +93,13 @@ def test_re_enabling_lets_the_person_sign_in_again(login: Login, make_user: Make
 def test_approval_rule_setting(login: Login, make_user: MakeUser, db: Session) -> None:
     owner = login(make_user("o@example.com", "owner"))
     editor = login(make_user("e@example.com", "editor"))
-    assert editor.get("/api/team-settings").json() == {"approval_rule_enabled": True}
+    assert editor.get("/api/team-settings").json() == {"approval_rule_enabled": True, "monthly_cap_inr": 2000}
     assert editor.patch("/api/team-settings", json={"approval_rule_enabled": False}).status_code == 403
     assert owner.patch("/api/team-settings", json={"approval_rule_enabled": False}).json() == {
-        "approval_rule_enabled": False
+        "approval_rule_enabled": False,
+        "monthly_cap_inr": 2000,
     }
-    assert editor.get("/api/team-settings").json() == {"approval_rule_enabled": False}
+    assert editor.get("/api/team-settings").json()["approval_rule_enabled"] is False
     ev = db.scalar(select(AuditEvent).where(AuditEvent.action == "settings.approval_rule"))
     assert ev is not None and ev.data == {"enabled": False}
 
