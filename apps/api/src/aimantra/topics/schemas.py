@@ -18,6 +18,9 @@ SECONDS_MIN, SECONDS_MAX = 15, 180
 MAX_LINKS = 5
 
 
+MAX_IMAGES = 6  # images attached to one prompt (F7)
+
+
 class PromptOptions(BaseModel):
     """Overrides of the channel's defaults for this one video."""
 
@@ -36,6 +39,7 @@ class PromptCreate(BaseModel):
     text: str = Field(min_length=3, max_length=2000)
     options: PromptOptions = Field(default_factory=PromptOptions)
     source_urls: list[str] = Field(default_factory=list, max_length=MAX_LINKS)
+    asset_ids: list[uuid.UUID] = Field(default_factory=list, max_length=MAX_IMAGES)  # uploaded first (F7)
 
     @field_validator("text")
     @classmethod
@@ -107,6 +111,7 @@ class PromptInfo(BaseModel):
     text: str
     options: dict[str, Any]
     source_urls: list[str]
+    asset_ids: list[str] = []
     author_id: uuid.UUID
     author_name: str
     created_at: datetime

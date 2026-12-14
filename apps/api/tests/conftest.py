@@ -64,7 +64,8 @@ def test_database(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
 
 IDENTITY_TABLES = "audit_events, sessions, login_links, invites, users"
 CONTENT_TABLES = (
-    "notifications, comments, approvals, content_versions, claim_sources, claims, pack_articles, "
+    "scene_assets, assets, notifications, comments, approvals, content_versions, "
+    "claim_sources, claims, pack_articles, "
     "research_packs, cost_entries, safety_checks, content_items, "
     "story_scores, story_items, stories, topic_prompts, "
     "raw_items, trend_sources, channels, feature_flags"
@@ -155,3 +156,14 @@ def login(app: FastAPI, db: Session) -> Callable[[User], TestClient]:
         return c
 
     return signed_in
+
+
+@pytest.fixture(autouse=True)
+def media(tmp_path: Path) -> Iterator[Path]:
+    """Every test stores files in its own temporary folder (F7)."""
+    from aimantra.core.storage import LocalStorage, set_storage
+
+    root = tmp_path / "media"
+    set_storage(LocalStorage(root))
+    yield root
+    set_storage(None)

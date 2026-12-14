@@ -15,9 +15,12 @@ routes:
   # F6: the draft script and storyboard, and rewriting one scene
   script_draft: {provider: claude, model: claude-opus-5-5, effort: high}
   scene_rewrite: {provider: claude, model: claude-opus-5-5, effort: medium}
+  # F7: the image safety screen (with a description and tags) and which photo fits which scene
+  image_screen: {provider: claude, model: claude-haiku-5-5, effort: low}
+  asset_suggest: {provider: claude, model: claude-haiku-5-5, effort: low}
 
 claude_fallback: {provider: claude, model: claude-haiku-5-5, effort: low}
-claude_only: [safety_screen, research_pack]
+claude_only: [safety_screen, image_screen, research_pack]
 # the route a claude_only task is forced back to if someone points it elsewhere
 claude_defaults:
   research_pack: {provider: claude, model: claude-opus-5-5, effort: high, tools: [web_search, web_fetch]}

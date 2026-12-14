@@ -27,6 +27,9 @@ class Permission(enum.StrEnum):
     research_edit = "research.edit"  # run, cancel, add, edit or remove claims (F5)
     scripts_edit = "scripts.edit"  # draft, edit, rewrite a scene, comment, assign (F6)
     scripts_approve = "scripts.approve"  # approve or reject a script version (F6)
+    assets_view = "assets.view"
+    assets_edit = "assets.edit"  # upload, describe, remove own, pick pictures for scenes, suggestions (F7)
+    assets_clear = "assets.clear"  # allow an image the safety screen sent for review (F7)
 
 
 _EVERYONE = frozenset(Role)
@@ -49,6 +52,9 @@ ROLE_PERMISSIONS: dict[Permission, frozenset[Role]] = {
     Permission.scripts_edit: _EVERYONE,
     Permission.scripts_approve: frozenset({Role.owner, Role.reviewer}),  # docs/02 §3
     Permission.research_edit: _EVERYONE,  # docs/02 §3: Editors and Reviewers research; Owners do everything
+    Permission.assets_view: _EVERYONE,
+    Permission.assets_edit: _EVERYONE,  # docs/02 §3: Editors make videos; everyone can add pictures
+    Permission.assets_clear: frozenset({Role.owner, Role.reviewer}),  # the same people who approve
 }
 
 

@@ -10,7 +10,7 @@ from typing import Any
 import httpx
 from pydantic import ValidationError
 
-from aimantra.providers.llm.base import LLMError, LLMResult, T, Usage
+from aimantra.providers.llm.base import Image, LLMError, LLMResult, T, Usage
 
 TIMEOUT = httpx.Timeout(300.0, connect=5.0)  # a cold model load can take a while
 KEEP_ALIVE = "5m"  # unload after 5 idle minutes, so memory is free for renders
@@ -34,9 +34,12 @@ class OllamaProvider:
         effort: str,
         tools: tuple[str, ...] = (),
         max_tokens: int | None = None,
+        images: tuple[Image, ...] = (),
     ) -> LLMResult[T]:
         if tools:
             raise LLMError("local models can't search or fetch the web")
+        if images:
+            raise LLMError("local models aren't used for images")
         body: dict[str, Any] = {
             "model": model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],

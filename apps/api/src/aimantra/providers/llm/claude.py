@@ -8,12 +8,13 @@ reported separately so it is billed at its own price."""
 
 from __future__ import annotations
 
+import base64
 import time
 from typing import Any, Literal, cast
 
 import anthropic
 
-from aimantra.providers.llm.base import LLMError, LLMResult, Refused, T, Usage
+from aimantra.providers.llm.base import Image, LLMError, LLMResult, Refused, T, Usage
 
 TIMEOUT_S = 60.0
 LONG_TIMEOUT_S = 900.0  # a research turn with searches can take several minutes
@@ -51,6 +52,24 @@ def _usage(u: Any) -> Usage:
     )
 
 
+def _content(user: str, images: tuple[Image, ...]) -> str | list[dict[str, Any]]:
+    """The user turn: plain text, or the images first and then the text (the order Claude reads best)."""
+    if not images:
+        return user
+    blocks: list[dict[str, Any]] = [
+        {
+            "type": "image",
+            "source": {
+                "type": "base64",
+                "media_type": i.media_type,
+                "data": base64.b64encode(i.data).decode(),
+            },
+        }
+        for i in images
+    ]
+    return [*blocks, {"type": "text", "text": user}]
+
+
 class ClaudeProvider:
     name = "claude"
 
@@ -68,9 +87,11 @@ class ClaudeProvider:
         effort: str,
         tools: tuple[str, ...] = (),
         max_tokens: int | None = None,
+        images: tuple[Image, ...] = (),
     ) -> LLMResult[T]:
+        content = _content(user, images)
         if tools or model.startswith("claude-opus"):
-            return self._long(system, user, schema, model, effort, tools, max_tokens or LONG_MAX_TOKENS)
+            return self._long(system, content, schema, model, effort, tools, max_tokens or LONG_MAX_TOKENS)
         started = time.monotonic()
         with _errors():
             response = self.client.messages.parse(
@@ -78,7 +99,7 @@ class ClaudeProvider:
                 max_tokens=max_tokens or MAX_TOKENS,
                 # stable instructions first and cached; the per-call data goes in the user turn
                 system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
-                messages=[{"role": "user", "content": user}],
+                messages=cast(Any, [{"role": "user", "content": content}]),
                 output_config=cast(Any, {"effort": effort}),  # effort is checked by config
                 output_format=schema,
             )
@@ -87,7 +108,7 @@ class ClaudeProvider:
     def _long(
         self,
         system: str,
-        user: str,
+        user: str | list[dict[str, Any]],
         schema: type[T],
         model: str,
         effort: str,

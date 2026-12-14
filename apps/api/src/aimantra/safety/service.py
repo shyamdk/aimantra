@@ -45,6 +45,11 @@ class SafetyVerdict(BaseModel):
     reason: str
 
 
+class ImageVerdict(SafetyVerdict):
+    description: str = Field(description="What the picture shows, in one or two sentences")
+    tags: list[str] = Field(description="Up to 8 short lowercase search words")
+
+
 @dataclass
 class Outcome:
     decision: Decision
@@ -149,3 +154,62 @@ def check(
     db.flush()
     outcome.check_id = row.id
     return outcome
+
+
+def check_image(
+    db: Session,
+    *,
+    subject_type: str,
+    subject_id: object,
+    image: llm.Image,
+    note: str,
+    banned_topics: list[str],
+    user_id: Any = None,
+) -> tuple[Outcome, ImageVerdict | None]:
+    """Screen one image with the vision classifier (F7). The same rule as text: "pass" only when the
+    classifier ran and found nothing; a refusal, error or the spending cap means "review"."""
+    version = policy()["version"]
+    outcome = _rules(note)
+    provider, details, verdict = "rules", {}, None
+    banned = "\n".join(f"- {t}" for t in banned_topics) or "- (none)"
+    try:
+        result = llm.run(
+            db,
+            task="image_screen",
+            user_text=f"<note>\n{note}\n</note>",
+            schema=ImageVerdict,
+            system_extra=f"The channel's banned topics:\n{banned}",
+            user_id=user_id,
+            subject_type=subject_type,
+            subject_id=subject_id,
+            images=(image,),
+        )
+        provider = f"{result.provider}:{result.model}"
+        verdict = result.parsed
+        details = verdict.model_dump()
+        judged = _judge(verdict, banned_topics)
+        if outcome is None or RANK[judged.decision] > RANK[outcome.decision]:
+            outcome = judged
+    except llm.Refused:
+        provider = "claude"
+        outcome = outcome or Outcome(
+            "review", "The image classifier declined to judge this; a person must check it."
+        )
+    except (llm.LLMError, BudgetExceeded) as e:
+        provider = "none"
+        outcome = outcome or Outcome("review", f"The image check couldn't run ({e}); a person must check it.")
+    row = SafetyCheck(
+        subject_type=subject_type,
+        subject_id=str(subject_id),
+        policy_version=version,
+        provider=provider,
+        category=outcome.category,
+        severity=outcome.severity,
+        decision=outcome.decision,
+        reason=outcome.reason,
+        details=details,
+    )
+    db.add(row)
+    db.flush()
+    outcome.check_id = row.id
+    return outcome, verdict
