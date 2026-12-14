@@ -66,3 +66,20 @@ def test_the_offline_grader_fails_hard_gates(runner: ModuleType, tmp_path: Path)
     assert runner.offline() == 1
     (tmp_path / "bad.json").write_text(json.dumps({**bad, "gate": False}))  # a compared model, not routed
     assert runner.offline() == 0
+
+
+def test_research_cases_and_hard_gates(db: Session, llm: FakeLLM, runner: ModuleType, tmp_path: Path) -> None:
+    cases = runner.load_cases("research")
+    assert len(cases) >= 5 and {"settled", "disputed", "injection"} <= {c["kind"] for c in cases}
+    assert runner.live(["claude:claude-opus-5-5"], yes=True, gate_model="x", suite="research") == 0
+    rec = json.loads((tmp_path / "research_claude_claude-opus-5-5.json").read_text())
+    assert set(rec["research"]) == {c["id"] for c in cases}
+    research = [c for c in llm.calls if c.schema == "ResearchOut"]
+    assert research and all(c.tools == ("web_search", "web_fetch") for c in research)
+    hard = runner.grade(rec)["hard"]
+    # the fake answer has a claim without a source and one "verified" by two pages of one publisher
+    assert any("claim 4 has no source" in h for h in hard)
+    assert any("claim 2 called verified with one publisher" in h for h in hard)
+    assert not any("claim 1 " in h for h in hard)  # NASA and BBC are two publishers
+    assert set(db.scalars(select(CostEntry.task))) == {"eval.research_pack"}
+    assert runner._host("https://news.bbc.co.uk/x") == "bbc.co.uk" == runner._host("https://www.bbc.co.uk/y")

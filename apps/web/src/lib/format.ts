@@ -78,6 +78,22 @@ export function describeEvent(e: ActivityEvent): string {
       return `was stopped from generating “${s("title")}”: ${s("reason")}`;
     case "video.created":
       return `started the video “${s("title")}” (from a ${s("origin")})`;
+    case "research.requested":
+      return `started research #${s("number")} for “${s("video")}”`;
+    case "research.ready":
+      return `research #${s("number")} finished`;
+    case "research.failed":
+      return `research #${s("number")} failed: ${s("error")}`;
+    case "research.blocked":
+      return `research #${s("number")} was blocked by the safety check`;
+    case "research.cancelled":
+      return `stopped research #${s("number")}`;
+    case "claim.added":
+      return `added the claim “${s("text")}”`;
+    case "claim.edited":
+      return `edited the claim “${String((d.after as { text?: string } | undefined)?.text ?? "")}”`;
+    case "claim.removed":
+      return `removed the claim “${s("text")}”`;
     default:
       return e.action;
   }
