@@ -19,10 +19,13 @@ export type Me = { user: User; permissions: string[]; csrf_token: string };
 
 export const ROLE_LABEL: Record<Role, string> = { owner: "Owner", editor: "Editor", reviewer: "Reviewer" };
 
+export type FieldError = { field: string; message: string };
+
 export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public errors: FieldError[] = [],
   ) {
     super(message);
   }
@@ -48,13 +51,15 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   });
   if (!r.ok) {
     let detail = r.statusText || `HTTP ${r.status}`;
+    let errors: FieldError[] = [];
     try {
-      const b = (await r.json()) as { detail?: unknown };
+      const b = (await r.json()) as { detail?: unknown; errors?: FieldError[] };
       if (typeof b.detail === "string") detail = b.detail;
+      if (Array.isArray(b.errors)) errors = b.errors;
     } catch {
       /* not JSON */
     }
-    throw new ApiError(r.status, detail);
+    throw new ApiError(r.status, detail, errors);
   }
   return (r.status === 204 ? undefined : await r.json()) as T;
 }

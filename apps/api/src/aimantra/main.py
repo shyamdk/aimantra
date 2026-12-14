@@ -70,14 +70,34 @@ def create_app() -> FastAPI:
     return app
 
 
+FRIENDLY: dict[str, str] = {
+    "greater_than_equal": "must be at least {ge}",
+    "less_than_equal": "must be at most {le}",
+    "string_too_short": "can't be empty",
+    "string_too_long": "must be at most {max_length} characters",
+    "too_long": "can have at most {max_length} items",
+    "extra_forbidden": "isn't a known field",
+    "missing": "is required",
+    "enum": "must be one of: {expected}",
+    "literal_error": "must be {expected}",
+    "int_parsing": "must be a whole number",
+}
+
+
 def field_errors(exc: RequestValidationError) -> list[dict[str, str]]:
-    """Pydantic errors as {field, message}, e.g. style_defaults.colours.primary: must be a colour."""
+    """Pydantic errors as {field, message} in plain words, e.g. target_seconds: must be at least 15."""
     out = []
     for e in exc.errors():
         loc = [str(p) for p in e.get("loc", ()) if p not in ("body", "query", "path")]
+        kind, ctx = str(e.get("type", "")), e.get("ctx") or {}
         msg = str(e.get("msg", "invalid")).removeprefix("Value error, ")
-        if e.get("type") == "string_pattern_mismatch" and "#" in str(e.get("ctx", {}).get("pattern", "")):
+        if kind == "string_pattern_mismatch" and "#" in str(ctx.get("pattern", "")):
             msg = "must be a colour like #1a2b3c"
+        elif kind in FRIENDLY:
+            try:
+                msg = FRIENDLY[kind].format(**{k: str(v) for k, v in ctx.items()})
+            except KeyError:
+                pass
         out.append({"field": ".".join(loc), "message": msg})
     return out
 

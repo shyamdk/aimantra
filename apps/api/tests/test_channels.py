@@ -134,20 +134,20 @@ def test_only_the_owner_can_edit(login: Login, make_user: MakeUser) -> None:
 @pytest.mark.parametrize(
     ("change", "field", "message"),
     [
-        (lambda b: b.update(target_seconds=5), "target_seconds", "greater than or equal to 15"),
-        (lambda b: b.update(name="  "), "name", "at least 1 character"),
+        (lambda b: b.update(target_seconds=5), "target_seconds", "must be at least 15"),
+        (lambda b: b.update(name="  "), "name", "can't be empty"),
         (lambda b: b.update(pillars=["", " "]), "pillars", "at least one content pillar"),
         (lambda b: b.update(pillars=["Space", "space"]), "pillars", "listed twice"),
         (lambda b: b["style_defaults"]["colours"].update(primary="yellow"), "style_defaults.colours.primary",
          "colour like #1a2b3c"),
         (lambda b: b["style_defaults"].update(visual_style="anime"), "style_defaults.visual_style",
-         "stick_figure"),
+         "must be one of: 'stick_figure'"),
         (lambda b: b["style_defaults"]["fonts"].update(heading="Comic Sans"), "style_defaults.fonts.heading",
          "Inter"),
         (lambda b: b.update(pronunciations=[{"word": "NASA", "say": "a"}, {"word": "nasa", "say": "b"}]),
          "pronunciations", "two pronunciations"),
-        (lambda b: b.update(language="hi"), "language", "'en'"),
-        (lambda b: b.update(surprise=1), "surprise", "Extra inputs"),
+        (lambda b: b.update(language="hi"), "language", "must be 'en'"),
+        (lambda b: b.update(surprise=1), "surprise", "isn't a known field"),
     ],
 )  # fmt: skip
 def test_validation_errors_name_the_field(

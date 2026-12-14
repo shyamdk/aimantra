@@ -98,7 +98,7 @@ All tables have `id` (UUID), `created_at`, `updated_at`. Text that may later be 
 
 | Table | Purpose | Key fields |
 |---|---|---|
-| `channels` | Channel profile (F2) | name, niche, audience, tone, pillars[], banned_topics[], style_defaults (json), voice_id, pronunciations (json), target_seconds |
+| `channels` | Channel profile (F2); one row in Phase 1, seeded as a draft from `apps/api/seeds/channel.yaml` | name, status (draft / active), language, niche, audience, tone, pillars[], banned_topics[], style_defaults (json: visual_style, caption_style, colours, fonts, music_mood, illustrated_style_prompt, watermark), voice_id, pronunciations (json), target_seconds, version (refuses stale saves) |
 | `trend_sources` | Feeds and APIs (F3) | kind (rss / wikipedia / youtube_chart), url, tier (1–3), enabled, poll_minutes, last_ok_at, last_error |
 | `raw_items` | One fetched entry | source_id, canonical_url (unique), title, summary, author, published_at, fetched_at |
 | `stories` | Cluster of raw items, or a topic started from a prompt | channel_id, title, origin (trend / prompt), prompt_id (nullable), angle_note, first_seen_at, last_seen_at, status (new / shortlisted / rejected / picked) |
@@ -121,7 +121,7 @@ All tables have `id` (UUID), `created_at`, `updated_at`. Text that may later be 
 | `cost_entries` | Append-only cost ledger | occurred_at, provider, model, units, unit_kind, cost_inr, usd_amount, fx_rate, content_item_id, job_id, user_id |
 | `safety_checks` | Moderation results | subject_type, subject_id, policy_version, provider, category, severity, decision, details |
 | `audit_events` | Who did what (the activity log) | actor_id (null for system jobs), action, subject_type, subject_id, data (json) |
-| `feature_flags` | Release control | key, enabled, notes |
+| `feature_flags` | Release control; flags are declared in `core/flags.py` and added (off) at migrate time | key, enabled, notes |
 | `users` | People on the team (F1) | email (unique), name, avatar_url, google_sub (unique, set at first sign-in), role (owner / editor / reviewer), status (invited / active / disabled), last_seen_at |
 | `sessions` | Signed-in sessions | user_id, token_hash, created_at, expires_at, revoked_at, method (google / link), ip, user_agent |
 | `invites` | Pending invitations (an allowed Google email and its role; 7 days) | email, role, expires_at, invited_by, accepted_at, revoked_at |
