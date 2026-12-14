@@ -64,6 +64,20 @@ export function describeEvent(e: ActivityEvent): string {
       return d.all ? `asked to fetch all ${s("sources")} sources now` : `asked to fetch ${s("name")} now`;
     case "settings.approval_rule":
       return d.enabled ? "turned the approval rule on" : "turned the approval rule off (self-approval allowed)";
+    case "settings.monthly_cap":
+      return `set the monthly AI cap to ₹${Number(d.to).toLocaleString("en-IN")}`;
+    case "topic.status":
+      return `moved “${s("title")}” to ${s("to")}`;
+    case "topic.brief_edited":
+      return `edited the brief “${String((d.brief as { title?: string } | undefined)?.title ?? "")}”`;
+    case "topic.prompt_created":
+      return `started “${s("title")}” from a prompt`;
+    case "topic.prompt_blocked":
+      return `had a prompt blocked: ${s("reason")}`;
+    case "topic.generate_blocked":
+      return `was stopped from generating “${s("title")}”: ${s("reason")}`;
+    case "video.created":
+      return `started the video “${s("title")}” (from a ${s("origin")})`;
     default:
       return e.action;
   }

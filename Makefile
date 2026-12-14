@@ -49,8 +49,11 @@ format: ## auto-format all code
 	$(API) uv run ruff format . && uv run ruff check --fix .
 	$(NODE) corepack pnpm --filter @aimantra/web format && corepack pnpm --filter @aimantra/renderer format
 
-eval: ## live evals (paid; asks first) -- arrives with the first AI step (F4)
-	@echo "No live evals yet: the first eval cases arrive in F4. Offline evals: uv run python ../../evals/run.py --offline"
+eval: ## live evals (Claude calls are paid; asks first): make eval [MODELS=claude:claude-haiku-5-5,ollama:gpt-oss:20b]
+	$(DEVENV) $(API) uv run python ../../evals/run.py --live --models "$(or $(MODELS),claude:claude-haiku-5-5)"
+
+eval-offline: ## grade recorded eval answers (no network, no cost; what CI runs)
+	python3 evals/run.py --offline
 
 migration: ## create an Alembic revision: make migration NAME=add_x
 	@test -n "$(NAME)" || (echo "usage: make migration NAME=short_name" && exit 2)

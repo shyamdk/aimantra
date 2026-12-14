@@ -1,0 +1,21 @@
+# Which model does which task (docs/03 §6.2), and what each model costs.
+# Changing a route is a config change: no code change, and every result records the model and prompt
+# version it came from. Safety checks and research always run on Claude, whatever this file says
+# (CLAUDE.md: config can't weaken a safety check; D8: local models aren't trusted for sourced research).
+
+routes:
+  # task: {provider: claude | ollama, model, effort}; an ollama route falls back to claude_fallback
+  # when the local model is down or returns something unusable (the fallback is recorded)
+  score_stories: {provider: claude, model: claude-haiku-5-5, effort: low}
+  same_story: {provider: claude, model: claude-haiku-5-5, effort: low}
+  topic_brief: {provider: claude, model: claude-haiku-5-5, effort: low}
+  safety_screen: {provider: claude, model: claude-haiku-5-5, effort: low}
+
+claude_fallback: {provider: claude, model: claude-haiku-5-5, effort: low}
+claude_only: [safety_screen]
+
+# US$ per million tokens (Anthropic list prices, checked 14 Dec 2026). Local models cost ₹0.
+# cache_write is the 5-minute write price; thinking tokens are billed as output.
+prices_usd_per_mtok:
+  claude-haiku-5-5: {input: 0.10, output: 0.50, cache_write: 0.125, cache_read: 0.01}
+  claude-opus-5-5: {input: 4.00, output: 20.00, cache_write: 5.00, cache_read: 0.20}

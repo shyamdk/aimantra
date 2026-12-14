@@ -21,6 +21,8 @@ class Permission(enum.StrEnum):
     sources_manage = "sources.manage"  # add, edit, turn off or delete sources
     sources_fetch = "sources.fetch"  # "fetch now"
     stories_view = "stories.view"
+    stories_act = "stories.act"  # shortlist, reject, pick, edit a brief, start from a prompt, Generate (F4)
+    videos_view = "videos.view"
 
 
 _EVERYONE = frozenset(Role)
@@ -37,6 +39,8 @@ ROLE_PERMISSIONS: dict[Permission, frozenset[Role]] = {
     Permission.sources_manage: frozenset({Role.owner}),
     Permission.sources_fetch: _EVERYONE,  # Editors pick topics (docs/02 §3), so they can refresh them
     Permission.stories_view: _EVERYONE,
+    Permission.stories_act: _EVERYONE,  # docs/02 F4: anyone on the team can start a video
+    Permission.videos_view: _EVERYONE,
 }
 
 

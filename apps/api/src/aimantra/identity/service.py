@@ -375,6 +375,21 @@ def get_team_settings(db: Session) -> TeamSettings:
     return ts
 
 
+def set_monthly_cap(db: Session, *, actor: User, cap_inr: int) -> TeamSettings:
+    ts = get_team_settings(db)
+    if ts.monthly_cap_inr != cap_inr:
+        record(
+            db,
+            "settings.monthly_cap",
+            actor=actor,
+            subject_type="team_settings",
+            subject_id=ts.id,
+            data={"from": ts.monthly_cap_inr, "to": cap_inr},
+        )
+        ts.monthly_cap_inr = cap_inr
+    return ts
+
+
 def set_approval_rule(db: Session, *, actor: User, enabled: bool) -> TeamSettings:
     ts = get_team_settings(db)
     if ts.approval_rule_enabled != enabled:

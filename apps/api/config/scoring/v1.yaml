@@ -1,0 +1,10 @@
+# Trend scoring weights (docs/03 §7 step 4). Each component is 0–1; total = Σ weight × component.
+# To change the ranking, add v2.yaml (never edit a version in use): the highest version is active,
+# and existing stories are re-ranked from their stored components without new AI calls.
+weights:
+  fit: 0.40
+  momentum: 0.20
+  novelty: 0.15
+  visual: 0.15
+  confidence: 0.10
+missing: 0.3  # a component with no data scores this: never 0 or 1

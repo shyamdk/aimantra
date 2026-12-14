@@ -390,19 +390,15 @@ def fetch_sources(db: Session, source_ids: list[uuid.UUID], fetcher: SafeFetcher
 # ---------------------------------------------------------------- stories
 
 
-def list_stories(db: Session, *, limit: int = 100, since_hours: int | None = None) -> list[StoryOut]:
-    channel = get_channel(db)
-    q = select(Story).where(Story.channel_id == channel.id).order_by(Story.last_seen_at.desc()).limit(limit)
-    if since_hours:
-        q = q.where(Story.last_seen_at >= utcnow() - timedelta(hours=since_hours))
-    stories = list(db.scalars(q))
-    if not stories:
-        return []
+def items_out(db: Session, story_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[StoryItemOut]]:
+    """Each story's items with their sources, best tier first."""
+    if not story_ids:
+        return {}
     rows = db.execute(
         select(StoryItem.story_id, RawItem, TrendSource.name, TrendSource.tier)
         .join(RawItem, RawItem.id == StoryItem.raw_item_id)
         .join(TrendSource, TrendSource.id == RawItem.source_id)
-        .where(StoryItem.story_id.in_([s.id for s in stories]))
+        .where(StoryItem.story_id.in_(story_ids))
         .order_by(TrendSource.tier, RawItem.fetched_at)
     ).all()
     items: dict[uuid.UUID, list[StoryItemOut]] = {}
@@ -420,6 +416,21 @@ def list_stories(db: Session, *, limit: int = 100, since_hours: int | None = Non
                 metrics=raw.metrics or {},
             )
         )
+    return items
+
+
+def list_stories(db: Session, *, limit: int = 100, since_hours: int | None = None) -> list[StoryOut]:
+    channel = get_channel(db)
+    q = (
+        select(Story)
+        .where(Story.channel_id == channel.id, Story.merged_into_id.is_(None))
+        .order_by(Story.last_seen_at.desc())
+        .limit(limit)
+    )
+    if since_hours:
+        q = q.where(Story.last_seen_at >= utcnow() - timedelta(hours=since_hours))
+    stories = list(db.scalars(q))
+    items = items_out(db, [s.id for s in stories])
     return [
         StoryOut(
             id=s.id,

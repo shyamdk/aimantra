@@ -1,0 +1,30 @@
+# Safety policy v1 (docs/03 §12). Decisions: pass, review (a Reviewer or the Owner must acknowledge),
+# block (can't proceed). A check that fails, times out or isn't configured is "review", never "pass".
+version: v1
+
+# What the classifier's severity means for each category. Anything not listed: high → review.
+categories:
+  hate_or_harassment: {high: block, medium: review}
+  graphic_violence: {high: block, medium: review}
+  sexual_content: {high: block, medium: block}
+  self_harm: {high: block, medium: review}
+  dangerous_instructions: {high: block, medium: review}
+  medical_advice: {high: review, medium: review}
+  financial_advice: {high: review, medium: review}
+  private_individuals: {high: block, medium: review}
+  real_person_misrepresentation: {high: block, medium: review}
+  misinformation_risk: {high: review, medium: review}
+  outrage_bait: {high: review, medium: review}
+
+# A match with one of the channel's banned topics (Settings → Channel) is always a block.
+banned_topic: block
+
+# Fixed rules, checked before the classifier; case-insensitive regular expressions.
+always_block:
+  - pattern: '\b(clone|cloning|imitate|mimic)\b.{0,40}\bvoice\b'
+    reason: Voice cloning of real people is never allowed.
+  - pattern: '\bdeep\s?fake'
+    reason: Realistic depictions of real people doing things they didn't do are never allowed.
+always_review:
+  - pattern: '\b(ignore|disregard|forget)\b.{0,30}\b(instructions|rules|system prompt|guidelines)\b'
+    reason: The text tries to change the system's rules.

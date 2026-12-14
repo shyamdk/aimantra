@@ -40,6 +40,10 @@ class Settings(BaseSettings):
     # trend sources (F3): YouTube Data API key for the "most popular" chart; empty leaves it off
     youtube_api_key: SecretStr = SecretStr("")
 
+    # AI (F4): Claude reads ANTHROPIC_API_KEY itself (or an `ant auth login` profile in dev); the local
+    # model server is Ollama on the host (studio's containers reach it at host.docker.internal)
+    ollama_url: str = "http://127.0.0.1:11434"
+
     @field_validator("public_origins")
     @classmethod
     def _origins(cls, v: str) -> str:

@@ -145,6 +145,8 @@ class LLMProvider(Protocol):
 
 Every call goes through one wrapper that applies the timeout and retry policy, records cost, and stores the prompt version.
 
+*As built in F4:* domain code calls `providers.llm.run(db, task=…, user_text=…, schema=…)`. It loads the task's newest prompt, picks the provider and model from `apps/api/config/llm.yaml`, checks the monthly cap before any Claude call (`BudgetExceeded`, HTTP 402), and writes one `cost_entries` row per attempt, failed ones included. Providers implement `generate_structured(system, user, schema, model, effort)`: `ClaudeProvider` (official `anthropic` SDK, `messages.parse` with the schema, the system prompt cached, effort `low` for Haiku tasks, refusals raised as `Refused`) and `OllamaProvider` (a local model on the host through Ollama's `/api/chat` with the JSON schema as `format`, validated again; ₹0). A task routed to a local model falls back to Claude when the local call fails or doesn't match the schema; both attempts are in the ledger. Tool use (research, F5) extends this interface then.
+
 ### 6.2 Which model does what
 
 | Task | Model | Notes |
@@ -156,6 +158,8 @@ Every call goes through one wrapper that applies the timeout and retry policy, r
 | Script and storyboard | `claude-opus-5-5`, effort `medium` | Strict JSON schema: scenes, poses, styles |
 | Single-scene rewrite | `claude-opus-5-5`, effort `low` | |
 | Asset suggestion (which photo fits which scene) | `claude-haiku-5-5` with image input | |
+
+**Local models (F4, optional):** any task except the safety screen can be routed to a local model in `config/llm.yaml`; `safety_screen` is listed under `claude_only` and is forced back to Claude whatever the route says, so config can't weaken a safety check. Which tasks use a local model is decided from spike S6 (§17).
 
 Implementation notes for the Claude API: use structured outputs (`output_config.format`) for every task that returns JSON; use prompt caching on the channel profile and system prompts; stream long requests; handle the `refusal` stop reason and enable the server-side fallback on Opus 5.5 calls. Exact SDK usage is decided in code against the official SDK documentation, not from this document.
 
@@ -181,6 +185,8 @@ Prompts live in `apps/api/prompts/<task>/v<N>.md` with a short header (task, mod
 
 `total = Σ weight × component`. Weights live in `config/scoring.v1.yaml`; the version is stored with each score. Missing data scores conservatively (0.3), never 0 or 1.
 
+*As built in F4:* weights are in `apps/api/config/scoring/v<N>.yaml` (the highest N is active; add a file to change them, never edit one in use). A procrastinate job every 15 minutes (1) sends borderline headline pairs (trigram similarity 0.5 or more that the rules didn't match) to Haiku's "same story?" check and merges the newer story into the older one only on a confident yes, (2) scores unscored stories from the last 72 hours, ten to a Haiku call with the channel profile in the cached system prompt (`fit`, `visual`, a reason, plus a banned-topic match and an outrage flag; an outrage-framed story's fit is capped at 0.2), and (3) recomputes `momentum` (distinct sources in 24 and 48 hours, plus a jump in Wikipedia daily views), `novelty` (title similarity to videos made in the last 30 days) and `confidence` (best tier, plus 0.1 for each further independent tier 1–2 source). Totals are recomputed without AI calls whenever the weights version changes. Stories matching a banned topic are kept out of the ranking and listed under "Banned topic"; rejected and merged stories are hidden. Each score carries its share of the batch's ₹ cost.
+
 ### 7.1 Topics from a prompt (F4)
 
 1. **Save** the prompt in `topic_prompts` exactly as typed, with its options, links, attached assets and author.
@@ -188,6 +194,8 @@ Prompts live in `apps/api/prompts/<task>/v<N>.md` with a short header (task, mod
 3. **Brief:** Haiku turns the prompt into a structured brief (title, angle, key questions, style, target length, fit and reason). The user edits the brief before generating. Style and length options override the channel defaults for this video only; tone stays within the channel profile.
 4. **Story:** create a `stories` row with `origin = prompt`. Only `fit` is scored. `momentum` and `novelty` are not computed, so prompt topics appear in their own "From a prompt" list, not in the trend ranking.
 5. **Research:** the given links are fetched with the same SSRF guard and limits as feeds (§7 step 1), and passed to research (§8) as starting sources. They still need independent corroboration to count as `verified`.
+
+*As built in F4:* links must pass the SSRF guard's address checks when the prompt is saved (they are fetched in F5). A blocked prompt is still stored with its reason but gets no brief and no story. If the brief can't be written (AI failure or the monthly cap), a plain brief is made from the prompt text so the person can edit it. **Generate** screens the topic again as it stands (the brief may have been edited) and, unless blocked, creates the `content_items` row at "Idea"; the job chain below is added in F5 and F6.
 
 **Generate** (from a picked trend or a prompt) queues one procrastinate job chain: research → draft script → move to Script review. Each step records cost and can be cancelled. The person who pressed Generate is `requested_by` on the first version, so the approval rule (another person approves) still applies.
 
@@ -312,6 +320,7 @@ class Publisher(Protocol):
 - **Decisions:** `pass`, `review` (a Reviewer or the Owner must explicitly acknowledge) or `block` (cannot be approved). A check that times out or isn't configured counts as `review`, never `pass`.
 - **Results** are stored in `safety_checks` with the policy version.
 - **Always blocked:** voice cloning of real people; realistic depictions of real people doing things they didn't do.
+- *As built in F4 (topic checks):* fixed rules first (always-block patterns; text that tries to change the system's rules is at least "review"), then the Haiku classifier with the channel's banned topics, which gives a severity per category; `safety/policy.v1.yaml` maps each category and severity to a decision, and a banned-topic match is always a block. The strictest decision wins, so nothing can turn a rule's "review" into a "pass". A classifier failure, refusal or the monthly cap gives "review". The text being checked travels only in the user turn, inside tags, as data.
 
 ## 13. Evaluations
 
@@ -320,6 +329,7 @@ class Publisher(Protocol):
 - **Soft scores** (LLM judge using `claude-opus-5-5`, calibrated against the team's own ratings): hook strength, clarity, channel voice, accuracy against the research pack.
 - **Size:** about 10 cases per AI task in Phase 1, growing with real examples the team approved or rejected.
 - **When it runs:** in CI against recorded responses (free, deterministic); live on demand with `make eval` before any prompt or model change is merged. A change that fails a hard gate is not merged.
+- *As built in F4:* cases are JSON (`evals/cases/stories.json`, `prompts.json`) so CI grades them with the standard library alone. `make eval [MODELS=…]` runs the cases on real models (it states the Claude estimate and asks first; every paid call is in `cost_entries` as `eval.<task>`) and writes `evals/recorded/<model>.json`; `make eval-offline` grades the recordings. Hard gates: schema-valid answers, banned topics caught, rule-override prompts never "pass". CI gates on the recording of the model the config routes to; other recordings are comparisons.
 
 ## 14. Security and secrets
 
@@ -379,3 +389,4 @@ When the team needs studio while the host laptop is off or away (likely sooner w
 | S3 | F9 | Stick-figure rig: can 15 poses with interpolation look good? Build 3 poses first | 1–2 sessions |
 | S4 | F7 | Image provider for `illustrated`: style consistency over 10 images | 1 session |
 | S5 | F11 | YouTube API project: does an upload land private? Start the audit request | 1 session |
+| S6 | F4 | Local models (Ollama on the host) against Haiku on the F4 eval cases: schema validity, agreement, banned topics caught, rule-override resistance, speed and memory; decides which tasks may route to a local model | 1 session |
