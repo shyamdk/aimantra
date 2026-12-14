@@ -1,0 +1,8 @@
+{
+  "name": "aimantra",
+  "private": true,
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=22.12 <23"
+  }
+}

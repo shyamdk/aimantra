@@ -1,0 +1,101 @@
+# AI Mantra: the single entry point for every command (docs/04 §5). `make help` lists targets.
+SHELL := /bin/bash
+.DEFAULT_GOAL := help
+S := scripts
+NODE := source $(S)/lib.sh && use_node22 &&
+API := cd apps/api &&
+DEVENV := set -a && source .env.dev && set +a &&
+
+.PHONY: help setup dev dev-db dev-down test test-api test-web test-renderer lint types format eval \
+        migration migrate images release rollback studio-up studio-down studio-logs backup restore \
+        restore-test smoke clean-media backup-schedule
+
+help: ## list targets
+	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[1m%-16s\033[0m %s\n", $$1, $$2}'
+
+setup: ## install tools, dependencies, git hooks; create .env.dev / .env.studio
+	@$(S)/setup.sh
+
+dev: ## run dev: Postgres in Docker, API/worker/web/renderer natively with reload
+	@$(S)/dev.sh
+
+dev-db: ## start only the dev database
+	docker compose -f infra/docker-compose.dev.yml up -d --wait
+
+dev-down: ## stop the dev database (data kept)
+	docker compose -f infra/docker-compose.dev.yml down
+
+test: test-api test-web test-renderer ## all tests (no network or paid calls)
+
+test-api: dev-db
+	$(DEVENV) $(API) uv run pytest
+
+test-web:
+	$(NODE) corepack pnpm --filter @aimantra/web test
+
+test-renderer:
+	$(NODE) corepack pnpm --filter @aimantra/renderer test
+
+lint: ## ruff, eslint, prettier
+	$(API) uv run ruff check . && uv run ruff format --check .
+	$(NODE) corepack pnpm --filter @aimantra/web lint && corepack pnpm --filter @aimantra/renderer lint
+
+types: ## mypy, tsc
+	$(API) uv run mypy
+	$(NODE) corepack pnpm --filter @aimantra/web types && corepack pnpm --filter @aimantra/renderer types
+
+format: ## auto-format all code
+	$(API) uv run ruff format . && uv run ruff check --fix .
+	$(NODE) corepack pnpm --filter @aimantra/web format && corepack pnpm --filter @aimantra/renderer format
+
+eval: ## live evals (paid; asks first) -- arrives with the first AI step (F4)
+	@echo "No live evals yet: the first eval cases arrive in F4. Offline evals: uv run python ../../evals/run.py --offline"
+
+migration: ## create an Alembic revision: make migration NAME=add_x
+	@test -n "$(NAME)" || (echo "usage: make migration NAME=short_name" && exit 2)
+	$(DEVENV) $(API) uv run alembic revision --autogenerate -m "$(NAME)"
+
+migrate: dev-db ## apply migrations to the dev database
+	$(DEVENV) $(API) uv run aimantra-migrate upgrade
+
+images: ## build studio images: make images VERSION=x.y.z
+	@test -n "$(VERSION)" || (echo "usage: make images VERSION=x.y.z" && exit 2)
+	@$(S)/images.sh $(VERSION)
+
+release: ## release to studio: make release VERSION=x.y.z
+	@test -n "$(VERSION)" || (echo "usage: make release VERSION=x.y.z" && exit 2)
+	@$(S)/release.sh $(VERSION)
+
+rollback: ## roll studio back: make rollback VERSION=x.y.z
+	@test -n "$(VERSION)" || (echo "usage: make rollback VERSION=x.y.z" && exit 2)
+	@$(S)/rollback.sh $(VERSION)
+
+studio-up: ## start studio on the installed version
+	@source $(S)/lib.sh && test -n "$$(studio_version)" || (echo "studio is not installed yet: make release VERSION=0.1.0" && exit 1)
+	@source $(S)/lib.sh && studio up -d --wait db api worker renderer web
+
+studio-down: ## stop studio (data kept)
+	@source $(S)/lib.sh && VERSION="$${VERSION:-$$(studio_version)}" studio down
+
+studio-logs: ## follow studio logs
+	@source $(S)/lib.sh && studio logs -f --tail 100
+
+backup: ## back up studio now (database + media)
+	@$(S)/backup.sh manual
+
+restore: ## restore: make restore FILE=<backup dir> [TARGET=scratch|studio]
+	@test -n "$(FILE)" || (echo "usage: make restore FILE=<backup dir or db.dump> [TARGET=scratch|studio]" && exit 2)
+	@$(S)/restore.sh "$(FILE)" $(or $(TARGET),scratch)
+
+restore-test: ## restore the latest backup into a scratch database and check it
+	@source $(S)/lib.sh && load_env .env.studio && latest=$$(ls -1d "$$BACKUP_ROOT"/*/ 2>/dev/null | sort | tail -1) && \
+	  test -n "$$latest" || (echo "no backups yet: make backup" && exit 1); $(S)/restore.sh "$$latest" scratch
+
+smoke: ## smoke test: make smoke ENV=dev|studio
+	@$(S)/smoke.sh $(or $(ENV),dev)
+
+clean-media: ## purge studio render intermediates older than DAYS (default 14); never finished renders or assets
+	@source $(S)/lib.sh && load_env .env.studio && find "$$STUDIO_MEDIA_ROOT/tmp" -type f -mtime +$(or $(DAYS),14) -print -delete 2>/dev/null || true
+
+backup-schedule: ## install the nightly studio backup (launchd); make backup-schedule REMOVE=1 to remove
+	@$(S)/backup-schedule.sh $(if $(REMOVE),remove,install)

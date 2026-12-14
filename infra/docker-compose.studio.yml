@@ -1,0 +1,70 @@
+# studio: the real environment, shared by the team. Released, tagged images only (docs/04 §1).
+# Host ports bind to 127.0.0.1; teammates reach studio only through the private tunnel (F1).
+name: aimantra-studio
+x-app-env: &app-env
+  ENV: studio
+  APP_NAME: ${APP_NAME:-AI Mantra}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  DATABASE_URL: postgresql://aimantra:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.studio}@db:5432/aimantra_studio
+  MEDIA_ROOT: /media
+  RENDERER_URL: http://renderer:3200
+services:
+  db:
+    image: postgres:17.6-bookworm
+    environment:
+      POSTGRES_USER: aimantra
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.studio}
+      POSTGRES_DB: aimantra_studio
+    volumes:
+      - aimantra_studio:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aimantra -d aimantra_studio"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+  migrate:
+    image: aimantra-api:${VERSION:?set VERSION}
+    command: ["aimantra-migrate", "upgrade"]
+    environment: *app-env
+    depends_on:
+      db: { condition: service_healthy }
+    profiles: ["tools"]
+  api:
+    image: aimantra-api:${VERSION:?set VERSION}
+    environment: *app-env
+    ports:
+      - "127.0.0.1:8100:8000"
+    volumes:
+      - ${STUDIO_MEDIA_ROOT:?set STUDIO_MEDIA_ROOT}:/media
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+  worker:
+    image: aimantra-api:${VERSION:?set VERSION}
+    command: ["procrastinate", "--app=aimantra.worker.app", "worker"]
+    environment: *app-env
+    volumes:
+      - ${STUDIO_MEDIA_ROOT:?set STUDIO_MEDIA_ROOT}:/media
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+  renderer:
+    image: aimantra-renderer:${VERSION:?set VERSION}
+    volumes:
+      - ${STUDIO_MEDIA_ROOT:?set STUDIO_MEDIA_ROOT}:/media
+    restart: unless-stopped
+  web:
+    image: aimantra-web:${VERSION:?set VERSION}
+    environment:
+      API_INTERNAL_URL: http://api:8000
+    ports:
+      - "127.0.0.1:3100:3000"
+    depends_on:
+      - api
+    restart: unless-stopped
+volumes:
+  aimantra_studio:
+    name: aimantra_studio

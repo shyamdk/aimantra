@@ -1,0 +1,20 @@
+# dev: only Postgres runs in Docker; API, worker, web and renderer run natively with hot reload (docs/04 §1).
+name: aimantra-dev
+services:
+  db:
+    image: postgres:17.6-bookworm
+    environment:
+      POSTGRES_USER: aimantra
+      POSTGRES_PASSWORD: aimantra
+      POSTGRES_DB: aimantra_dev
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - aimantra_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aimantra -d aimantra_dev"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  aimantra_dev:

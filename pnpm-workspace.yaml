@@ -1,0 +1,8 @@
+packages:
+  - apps/web
+  - apps/renderer
+saveExact: true
+allowBuilds:
+  esbuild: true
+  sharp: false
+  unrs-resolver: false
