@@ -380,3 +380,19 @@ def test_a_failed_safety_screen_means_review_not_pass(
         assert service.run_pack(db, pack.id, f) == PackStatus.ready
     p = c.get(f"/api/videos/{item.id}").json()["pack"]
     assert p["safety_status"] == "review"
+
+
+def test_an_unexpected_error_fails_the_pack_instead_of_leaving_it_running(
+    db: Session, llm: FakeLLM, login: Login, make_user: MakeUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    c, item, pack = _video(db, login, make_user)
+
+    def boom(*a: object, **k: object) -> None:
+        raise RuntimeError("disk full")
+
+    monkeypatch.setattr(service, "read_article", boom)
+    with _web_for(db, item).fetcher() as f:
+        assert service.run_pack(db, pack.id, f) == PackStatus.failed
+    p = c.get(f"/api/videos/{item.id}").json()["pack"]
+    assert p["status"] == "failed" and "worker log" in p["error"]
+    assert c.post(f"/api/videos/{item.id}/research").status_code == 202  # can run again

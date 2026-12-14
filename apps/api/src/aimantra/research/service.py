@@ -176,7 +176,21 @@ def _topic_text(story: Story) -> str:
 def run_pack(
     db: Session, pack_id: uuid.UUID, fetcher: SafeFetcher, now: datetime | None = None
 ) -> PackStatus:
-    """The research job. Every step commits, so progress shows and nothing paid for is lost."""
+    """The research job. An unexpected error fails the pack with a clear note instead of leaving it
+    "running" for ever (which would also block a rerun)."""
+    try:
+        return _run(db, pack_id, fetcher, now)
+    except Exception:
+        log.exception("research_crashed", pack=str(pack_id))
+        db.rollback()
+        pack = db.get(ResearchPack, pack_id, populate_existing=True)
+        if pack is None or pack.status not in RUNNING:
+            raise
+        return _finish(db, pack, PackStatus.failed, error="unexpected error; see the worker log")
+
+
+def _run(db: Session, pack_id: uuid.UUID, fetcher: SafeFetcher, now: datetime | None) -> PackStatus:
+    """Every step commits, so progress shows and nothing paid for is lost."""
     pack = db.get(ResearchPack, pack_id, populate_existing=True)  # read it fresh: it may have been cancelled
     if pack is None or pack.status != PackStatus.queued:
         return pack.status if pack else PackStatus.failed
