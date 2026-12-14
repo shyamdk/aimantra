@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import procrastinate
 
+import aimantra.models  # noqa: F401  every table, so cross-domain foreign keys resolve in jobs
 from aimantra.core.config import get_settings
 from aimantra.core.logging import configure_logging, get_logger
 

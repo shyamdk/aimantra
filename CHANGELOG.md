@@ -4,6 +4,11 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+### Fixed
+- The worker crashed when a job saved a story ("could not find table 'topic_prompts'"), so in studio the
+  15-minute topic scoring and trend fetches that create stories failed after v0.5.0. The worker now loads every
+  table at start.
+
 ## [0.5.0] - 2026-12-14
 
 ### Added
