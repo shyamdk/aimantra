@@ -48,6 +48,20 @@ export function describeEvent(e: ActivityEvent): string {
       return `signed ${s("email")} out everywhere`;
     case "user.owner_created":
       return `made ${s("email")} an Owner from the host laptop`;
+    case "channel.seeded":
+      return `created the channel profile ${s("name")} from the seed file`;
+    case "channel.updated":
+      return `changed the channel profile (${Object.keys((d.changes as object) ?? {}).join(", ")})`;
+    case "source.seeded":
+      return `added ${s("count")} trend sources from the seed file`;
+    case "source.created":
+      return `added the trend source ${s("name")}`;
+    case "source.updated":
+      return `changed the trend source ${s("name")} (${Object.keys((d.changes as object) ?? {}).join(", ")})`;
+    case "source.deleted":
+      return `deleted the trend source ${s("name")}`;
+    case "source.fetch_requested":
+      return d.all ? `asked to fetch all ${s("sources")} sources now` : `asked to fetch ${s("name")} now`;
     case "settings.approval_rule":
       return d.enabled ? "turned the approval rule on" : "turned the approval rule off (self-approval allowed)";
     default:

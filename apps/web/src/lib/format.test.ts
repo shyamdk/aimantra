@@ -24,6 +24,16 @@ describe("describeEvent", () => {
     expect(describeEvent(ev("settings.approval_rule", { enabled: false }))).toContain("self-approval allowed");
     expect(describeEvent(ev("something.new"))).toBe("something.new");
   });
+
+  it("describes trend source events", () => {
+    expect(describeEvent(ev("source.fetch_requested", { name: "Phys.org" }))).toBe("asked to fetch Phys.org now");
+    expect(describeEvent(ev("source.fetch_requested", { all: true, sources: 15 }))).toBe(
+      "asked to fetch all 15 sources now",
+    );
+    expect(
+      describeEvent(ev("source.updated", { name: "Nature", changes: { tier: { from: 2, to: 1 }, enabled: {} } })),
+    ).toBe("changed the trend source Nature (tier, enabled)");
+  });
 });
 
 describe("formatWhen", () => {
