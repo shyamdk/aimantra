@@ -34,6 +34,21 @@ describe("describeEvent", () => {
       describeEvent(ev("source.updated", { name: "Nature", changes: { tier: { from: 2, to: 1 }, enabled: {} } })),
     ).toBe("changed the trend source Nature (tier, enabled)");
   });
+
+  it("describes topic, video and cap events", () => {
+    expect(describeEvent(ev("settings.monthly_cap", { from: 2000, to: 5000 }))).toBe(
+      "set the monthly AI cap to ₹5,000",
+    );
+    expect(describeEvent(ev("topic.status", { title: "Moon ice", to: "shortlisted" }))).toBe(
+      "moved “Moon ice” to shortlisted",
+    );
+    expect(describeEvent(ev("topic.prompt_blocked", { reason: "Banned topic." }))).toBe(
+      "had a prompt blocked: Banned topic.",
+    );
+    expect(describeEvent(ev("video.created", { title: "Moon ice", origin: "trend" }))).toBe(
+      "started the video “Moon ice” (from a trend)",
+    );
+  });
 });
 
 describe("formatWhen", () => {
