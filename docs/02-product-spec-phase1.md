@@ -117,7 +117,7 @@ Sources: RSS feeds you approve; Wikipedia most-viewed pages (official free API);
 
 The prompt is turned into a **topic brief** (title, angle, key questions to answer, style, length) that the user can edit before pressing **Generate**. The brief gets a channel-fit score with a reason, but it has no momentum or trend score, so it is shown separately from the trend ranking and marked "From a prompt".
 
-**Generate**, from either a picked trend or a prompt, starts the chain: research pack (F5) → draft script and storyboard (F6) → **Script review**. It can be stopped at any step. Until F5 and F6 ship, Generate creates the topic and puts it on the board as an idea.
+**Generate**, from either a picked trend or a prompt, starts the chain: research pack (F5) → draft script and storyboard (F6) → **Script review**. It can be stopped at any step. Since F5, Generate puts the video at Research and starts research; until F6 ships, the chain stops when research is ready.
 
 **Done when:**
 - the ranking is visible and explained, the scoring weights live in config, rejected topics stay hidden, and nothing is ranked by outrage;

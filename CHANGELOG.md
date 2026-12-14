@@ -4,6 +4,16 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+### Added
+- F5 research pack: Generate now moves a video to Research and starts research by itself. It reads the source
+  articles (robots.txt respected; paywalls and logins recorded, never bypassed), searches the web with Claude Opus
+  5.5 for corroboration, and lists claims, each with its sources, dates and quotes. Claims are verified only with
+  two different publishers; single-source and disputed claims are flagged. The research text is safety-checked.
+- Video page (open a video from Videos): the research with its claims, sources, unread articles and why, open
+  questions and cost; it updates while research runs. Anyone on the team can stop or rerun research and add,
+  edit or remove claims; every change is logged.
+- Research evals (`make eval-research`) and web-search costs in the cost ledger.
+
 ## [0.5.1] - 2026-12-14
 
 ### Fixed

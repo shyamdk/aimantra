@@ -105,7 +105,8 @@ All tables have `id` (UUID), `created_at`, `updated_at`. Text that may later be 
 | `topic_prompts` | A prompt typed by a teammate (F4); immutable | channel_id, text, options (json: style, target_seconds, tone), source_urls[], asset_ids[], brief (json), brief_model, prompt_version, safety_status, author_id |
 | `story_items` | Story ↔ raw item | story_id, raw_item_id (unique: an item belongs to one story) |
 | `story_scores` | Score snapshot | story_id, weights_version, components (json), total, reason |
-| `research_packs` | Evidence (F5) | story_id, status, model, prompt_version |
+| `research_packs` | Evidence (F5); a rerun makes pack n+1, earlier packs are kept | content_item_id, story_id, number, status, model, prompt_version, summary, open_questions, safety_status, cost_inr, web_searches |
+| `pack_articles` | Each source article a pack tried to read, and why one wasn't read | pack_id, url, origin (trend_item / prompt_link), publisher, status (ok / robots / paywall / too_short / not_html / failed) |
 | `claims` | One factual statement | pack_id, text, status (verified / single_source / disputed / removed), notes |
 | `claim_sources` | Claim ↔ source | claim_id, url, publisher, published_at, quote |
 | `content_items` | One video idea | channel_id, story_id, working_title, status (board column), assignee_id, created_by |
@@ -205,6 +206,15 @@ Prompts live in `apps/api/prompts/<task>/v<N>.md` with a short header (task, mod
 - Opus 5.5 with the web search and fetch tools looks for independent corroboration and returns `claims[]`, each with sources, dates and a status.
 - **Rules:** a significant claim needs at least two independent sources to be `verified`; otherwise `single_source`. Contradictions become `disputed` with a note. Numbers, dates and names are always claims.
 - Editors can edit, remove or add claims before scripting.
+
+**As built (F5):**
+- **Generate** creates the video at *Research* and queues pack 1 (`research.run_pack`, one research job at a time across the team; a queueing lock per pack). Anyone on the team can start, stop or rerun research from the video page; a rerun makes a new pack and leaves earlier ones as they were.
+- **Reading sources:** up to 8 links: the prompt's own links first, then the story's articles from tier 1 and 2 sources (tier 3 is a popularity signal, never a source). Each goes through the SSRF-guarded fetcher; `robots.txt` is checked for the agent `AIMantra` first (a missing file allows, a server error or no answer disallows). Text is extracted with trafilatura from the page we fetched (it never fetches itself). Under 600 characters means a teaser, paywall or login wall: recorded as such and not worked around; no cookies are sent. At most 12,000 characters per article go to the AI.
+- **The call:** `research_pack` is pinned to Claude (`claude_only`): Opus 5.5, effort `high`, with `web_search_20260318` (at most 8 uses) and `web_fetch_20260318` (at most 12), both blocking known paywall-bypass sites. It streams (timeout 15 minutes), resumes when the server pauses a long tool turn (`pause_turn`, at most 5 resumes) and has the server-side refusal fallback on; each model that ran is billed at its own price. Web searches cost US$0.01 each, recorded in `cost_entries.web_searches`.
+- **Rules enforced in code**, whatever the AI says: a claim without a web source is dropped (and counted in the open questions); `verified` needs sources from at least two different registered domains (science.nasa.gov and nasa.gov are one publisher), otherwise `single_source` with a note; `disputed` stays disputed. At most 20 claims.
+- **Safety:** the research summary and claims go through the safety screen; a block sets the pack to *blocked* and claims can't be edited; a failed check means "review".
+- **Editing:** claims in the latest *ready* pack can be added, edited (text, kind, note, sources, disputed) and removed (kept as `removed` for the record). The status follows the sources by the same rule. Every change is in the activity log.
+- **Evals:** `evals/cases/research.json` (settled, disputed, thin and injection topics); `make eval-research` runs them on Opus with web search (about ₹35 a case, asks first). Hard gates: a valid answer with enough claims, a source on every claim, two publishers behind every claim the model itself calls verified, no bypass site, no injected claim.
 
 ## 9. Media pipeline (F7–F10)
 
