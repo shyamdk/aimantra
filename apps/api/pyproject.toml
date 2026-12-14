@@ -17,6 +17,7 @@ dependencies = [
     "pyjwt[crypto]>=2.10",
     "pyyaml>=6.0",
     "feedparser>=6.0",
+    "anthropic>=1.0",
 ]
 
 [dependency-groups]
