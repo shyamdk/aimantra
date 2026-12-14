@@ -42,6 +42,7 @@
 
 ## F4 · Topic inbox and custom prompts
 
+**Spike (added 14 Dec 2026, S6):** run the eval cases on local models through Ollama (gpt-oss:20b, gemma4:26b, qwen3.8:27b) and on Haiku; report schema validity, agreement, banned topics caught, rule-override resistance, speed and memory, and **wait for my choice** of which tasks (if any) route to a local model (D27).
 **Prompt:** Implement the LLM provider interface and Claude adapter (03 §6) with cost recording in `cost_entries`; scoring per 03 §7 step 4 with versioned weights; `story_scores`; Topics screen with filters, score breakdown and reason, source links, and shortlist, reject and pick actions (with an optional angle note). Add "New video from a prompt" per 02 F4 and 03 §7.1: `topic_prompts`, `stories.origin`, the safety pre-check, the editable Haiku brief, link attachments (image attachments are added in F7), and a separate "From a prompt" list. Add a **Generate** action that creates the content item and queues the job chain; until F5 and F6 exist, the chain ends at "Idea" on the board. Add the first eval cases: about 10 stories with expected fit ranges, plus about 10 prompts (on-niche, off-niche, banned topic, and a prompt that tries to override the rules).
 **Acceptance:**
 - ranked list with explanations; changing weights changes the ranking and records a new weights version; missing data handled conservatively;

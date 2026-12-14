@@ -4,6 +4,22 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+### Added
+- F4 topic inbox: trend stories are scored for the channel every 15 minutes (fit, momentum, novelty, visual,
+  source confidence, each shown with a one-line reason) and ranked; weights live in `config/scoring/v<N>.yaml`
+  and a new version re-ranks without new AI calls. Shortlist, reject, pick with an angle note, edit the brief and
+  Generate. Banned-topic stories are kept out of the ranking; outrage never ranks a story higher.
+- Near-duplicate headlines from different outlets are confirmed by a "same story?" AI check and merged.
+- New video from a prompt: anyone on the team types an idea (with optional style, length, tone and links); it is
+  stored exactly as typed, screened for safety, and turned into an editable brief shown under "From a prompt".
+- Safety screen for topics: fixed rules plus an AI classifier with the channel's banned topics; a block stops the
+  topic with its reason, and a failed check means "review", never "pass".
+- Generate puts the topic on Videos as an idea, labelled "From a trend" or "From a prompt".
+- Cost ledger: every AI call is recorded in ₹ with who caused it; the cost of each score and prompt is shown.
+  Monthly AI cap (default ₹2,000) in Settings → Team, with this month's spend; paid calls stop at the cap.
+- Optional local models through Ollama for any task except the safety screen, with fallback to Claude.
+- First eval cases (11 stories, 11 prompts) and the eval runner (`make eval`, `make eval-offline`).
+
 ## [0.4.0] - 2026-12-14
 
 ### Added

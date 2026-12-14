@@ -14,6 +14,10 @@ x-app-env: &app-env
   PUBLIC_ORIGINS: ${PUBLIC_ORIGINS:-http://localhost:3100}
   # trend sources (F3): optional key for the YouTube chart source
   YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
+  # AI (F4): Claude key, exchange rate for the ₹ cost ledger, and Ollama on the host (local models)
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  USD_INR_RATE: ${USD_INR_RATE:-90}
+  OLLAMA_URL: ${OLLAMA_STUDIO_URL:-http://host.docker.internal:11434}
 services:
   db:
     image: postgres:17.6-bookworm
