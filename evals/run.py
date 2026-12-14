@@ -372,9 +372,11 @@ def main() -> int:
     ap.add_argument("--models", default="claude:claude-haiku-5-5", help="comma-separated provider:model list")
     ap.add_argument("--gate", default="claude:claude-haiku-5-5", help="the model whose recording CI gates on")
     ap.add_argument("--yes", action="store_true", help="don't ask before paid calls")
+    ap.add_argument("--batch", type=int, default=10, help="stories per scoring call")
     args = ap.parse_args()
     if args.offline:
         return offline()
+    globals()["BATCH"] = args.batch
     return live([m.strip() for m in args.models.split(",") if m.strip()], args.yes, args.gate)
 
 
