@@ -1,0 +1,9 @@
+# Secret scan before every commit (docs/04 §7). gitleaks is installed by make setup.
+repos:
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: gitleaks (secret scan)
+        entry: gitleaks git --pre-commit --staged --redact --verbose
+        language: system
+        pass_filenames: false
