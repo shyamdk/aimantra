@@ -1,0 +1,375 @@
+# 03 · Technical spec
+
+**AI Mantra · Version 5.2 · 14 December 2026 · Covers Phase 1 (F0–F13)**
+
+## 1. Design principles
+
+1. **Small, boring and replaceable.** One repository, one database, one worker process. No Redis, no Kubernetes, no microservices in Phase 1.
+2. **Everything is a version.** Scripts, storyboards, renders and approvals are immutable records. Nothing approved is ever overwritten.
+3. **Providers sit behind interfaces.** LLM, voice, image generation, storage and each publishing platform can be swapped without touching the workflow.
+4. **Spend only after approval.** Cheap steps (research, script) come before the script approval gate; costly steps (voice, images, render) come after.
+5. **Every paid call is recorded.** Provider, model, units and cost in rupees, tied to the content version that caused it.
+6. **Portable to the cloud.** Container images are built for `linux/arm64`, so the same images can later run on an ARM cloud server (for example OCI Ampere) unchanged.
+
+## 2. Architecture
+
+```
+                       ┌──────────────────────────── host laptop (localhost) ───────────────────────────┐
+                       │                                                                               │
+Team browsers ───────► │  web  (Next.js + TypeScript)                                                  │
+                       │    │  typed client (generated from the API's OpenAPI schema)                  │
+                       │    ▼                                                                          │
+                       │  api  (FastAPI) ────────────► PostgreSQL 17 ◄──────────── worker (Python)     │
+                       │    │  REST + server-sent events    • data                    │  job queue in   │
+                       │    │  for job progress             • job queue (procrastinate)│  Postgres       │
+                       │    │                                                         │                 │
+                       │    └──────────► media store (local folder, MEDIA_ROOT) ◄─────┤                 │
+                       │                                                              ├─► renderer      │
+                       │                                                              │   (Remotion,    │
+                       │                                                              │    Node, FFmpeg)│
+                       │                                                              ├─► local voice   │
+                       │                                                              │   (Kokoro) and  │
+                       │                                                              │   whisper       │
+                       └──────────────────────────────────────────────────────────────┼─────────────────┘
+                                                                                      │
+              Cloud APIs (pay per use): Claude (LLM) · ElevenLabs-class voice · image generation
+              Official platform APIs: YouTube Data + Analytics · Instagram · Facebook Pages
+              Trend sources: RSS · Wikipedia pageviews · YouTube most-popular chart
+```
+
+## 3. Stack
+
+| Area | Choice | Why |
+|---|---|---|
+| Web UI | Next.js (App Router) + TypeScript + Tailwind + shadcn/ui | One UI codebase; same language as the renderer |
+| API | Python 3.12, FastAPI, Pydantic v2 | Best AI and media library ecosystem |
+| Database | PostgreSQL 17, SQLAlchemy 2, Alembic migrations, `pg_trgm` for fuzzy matching | One system of record |
+| Background jobs | **procrastinate** (job queue stored in Postgres): retries, periodic tasks, locks | Removes Redis and Celery from Phase 1; one less service to run and back up |
+| Video composition | **Remotion** (React-based video) driving FFmpeg | Animated captions, stick-figure rigs, photo motion and transitions are far easier and better-looking than raw FFmpeg filters. Free licence covers individuals and companies of up to 3 people (recheck before any SaaS launch). A company of 4 or more people needs a paid company licence. |
+| Media tools | FFmpeg / ffprobe | Loudness, quality checks, transcoding |
+| LLM | Claude via the official `anthropic` Python SDK: **Claude Opus 5.5** (`claude-opus-5-5`) for research and scripts; **Claude Haiku 5.5** (`claude-haiku-5-5`) for bulk scoring, tagging and safety pre-screening | Research quality is the product; bulk steps are cheap on Haiku |
+| Local LLM (optional) | Ollama behind the same interface | Offline drafts and model comparisons; not required in Phase 1 |
+| Voice | ElevenLabs-class cloud TTS (returns timing data for captions); **Kokoro** (Apache-2.0, local) for free drafts | Quality where it shows; free where it doesn't |
+| Speech-to-text | whisper.cpp or faster-whisper (chosen in the F8 spike) | Word timings for local voice and quality checks |
+| Image generation | One provider behind an interface; chosen in the F7 spike by quality in the channel's style versus cost (current options run about ₹1.5–₹6 per image) | Only used by the `illustrated` style |
+| Storage | Local folder behind a `Storage` interface (S3-compatible implementation later) | Simple now; cloud-ready |
+| Packaging | Docker (`linux/arm64` images), Docker Compose | Same images locally and in the cloud |
+| Tooling | `uv` (Python), `pnpm` (Node), `ruff`, `mypy`, `pytest`, `eslint`, `tsc`, `vitest`, Playwright for a few end-to-end checks | Fast, standard |
+
+## 4. Repository layout
+
+```
+aimantra/
+├── apps/
+│   ├── api/                 FastAPI app, domain services, worker tasks
+│   │   ├── src/aimantra/
+│   │   │   ├── core/        config, logging, db, storage, feature flags, cost ledger
+│   │   │   ├── identity/    F1      (users, sessions, invites, roles, activity)
+│   │   │   ├── channels/    F2
+│   │   │   ├── trends/      F3–F4   (sources, ingestion, clustering, scoring)
+│   │   │   ├── research/    F5
+│   │   │   ├── editorial/   F6      (scripts, storyboards, versions, approvals)
+│   │   │   ├── assets/      F7
+│   │   │   ├── audio/       F8
+│   │   │   ├── render/      F9–F10   (render jobs, quality checks, export packs)
+│   │   │   ├── publishing/  F11–F12 (adapter interface + youtube/, meta/)
+│   │   │   ├── analytics/   F13
+│   │   │   ├── safety/      cross-cutting
+│   │   │   └── providers/   llm/, tts/, stt/, image/ (interfaces + adapters)
+│   │   ├── migrations/      Alembic
+│   │   ├── prompts/         versioned prompt files
+│   │   └── tests/           unit, integration, fixtures
+│   ├── web/                 Next.js dashboard
+│   └── renderer/            Remotion project: compositions, stick-figure rig, caption styles
+├── evals/                   golden cases and the eval runner
+├── infra/                   docker-compose.dev.yml, docker-compose.studio.yml, Dockerfiles
+├── scripts/                 release, backup, restore, seed
+├── docs/                    this document set
+├── CLAUDE.md                working rules for Claude Code
+├── Makefile                 single entry point for every command
+└── CHANGELOG.md
+```
+
+Domain folders are a modular monolith: each owns its models, services and routes, and other modules call it only through its service functions.
+
+## 5. Data model (Phase 1)
+
+All tables have `id` (UUID), `created_at`, `updated_at`. Text that may later be translated carries a `language` column from day one.
+
+| Table | Purpose | Key fields |
+|---|---|---|
+| `channels` | Channel profile (F2) | name, niche, audience, tone, pillars[], banned_topics[], style_defaults (json), voice_id, pronunciations (json), target_seconds |
+| `trend_sources` | Feeds and APIs (F3) | kind (rss / wikipedia / youtube_chart), url, tier (1–3), enabled, poll_minutes, last_ok_at, last_error |
+| `raw_items` | One fetched entry | source_id, canonical_url (unique), title, summary, author, published_at, fetched_at |
+| `stories` | Cluster of raw items, or a topic started from a prompt | channel_id, title, origin (trend / prompt), prompt_id (nullable), angle_note, first_seen_at, last_seen_at, status (new / shortlisted / rejected / picked) |
+| `topic_prompts` | A prompt typed by a teammate (F4); immutable | channel_id, text, options (json: style, target_seconds, tone), source_urls[], asset_ids[], brief (json), brief_model, prompt_version, safety_status, author_id |
+| `story_items` | Story ↔ raw item | story_id, raw_item_id |
+| `story_scores` | Score snapshot | story_id, weights_version, components (json), total, reason |
+| `research_packs` | Evidence (F5) | story_id, status, model, prompt_version |
+| `claims` | One factual statement | pack_id, text, status (verified / single_source / disputed / removed), notes |
+| `claim_sources` | Claim ↔ source | claim_id, url, publisher, published_at, quote |
+| `content_items` | One video idea | channel_id, story_id, working_title, status (board column), assignee_id, created_by |
+| `content_versions` | Immutable script + storyboard (F6) | item_id, parent_id, number, payload (json), model, prompt_version, author_id (null when written by AI), requested_by, based_on_version_id, payload_hash |
+| `approvals` | Gate decisions | subject_type (content_version / render), subject_id, subject_hash, decision, notes, decided_by, decided_at, self_approval (bool) |
+| `assets` | Images, music, clips (F7) | kind, path, mime, width, height, duration_ms, sha256, origin (own / licensed / public_domain / generated), licence, source_url, credit, safety_status, tags[], uploaded_by |
+| `scene_assets` | Asset ↔ scene in a version | version_id, scene_index, asset_id, crop (json) |
+| `audio_tracks` | Voice and mix (F8) | version_id, provider, voice_id, path, duration_ms, lufs, word_timings (json) |
+| `renders` | One rendered video (F9) | version_id, audio_track_id, inputs_hash, renderer_version, path, sha256, qc (json), status |
+| `platform_accounts` | Connected accounts (F11–F12) | platform, display_name, remote_id, scopes[], token_ref (encrypted), status |
+| `publications` | One publish attempt (F11–F12) | render_id, account_id, idempotency_key (unique), state, remote_id, remote_url, error |
+| `metric_snapshots` | Results (F13) | publication_id, captured_at, metrics (json; missing = absent, not zero) |
+| `cost_entries` | Append-only cost ledger | occurred_at, provider, model, units, unit_kind, cost_inr, usd_amount, fx_rate, content_item_id, job_id, user_id |
+| `safety_checks` | Moderation results | subject_type, subject_id, policy_version, provider, category, severity, decision, details |
+| `audit_events` | Who did what (the activity log) | actor_id (null for system jobs), action, subject_type, subject_id, data (json) |
+| `feature_flags` | Release control | key, enabled, notes |
+| `users` | People on the team (F1) | email (unique), name, password_hash, role (owner / editor / reviewer), status (invited / active / disabled), last_seen_at |
+| `sessions` | Signed-in sessions | user_id, token_hash, created_at, expires_at, ip, user_agent |
+| `invites` | Pending invitations | email, role, token_hash, expires_at, invited_by, accepted_at |
+| `team_settings` | Team-wide rules | approval_rule_enabled, monthly_cap_inr |
+| `comments` | Discussion (F6, F10) | subject_type (content_version / render), subject_id, scene_index (nullable), author_id, body, resolved_by, resolved_at |
+| `notifications` | In-app alerts | user_id, kind, subject_type, subject_id, read_at |
+
+**Integrity rules:** an approval stores the hash of what it approved; if the hash no longer matches, the approval is void. A publication requires an approved render. While the approval rule is on, `decided_by` must differ from the version's `author_id` or `requested_by`; this is checked in the service layer and covered by tests. `cost_entries` and `audit_events` are append-only (no UPDATE or DELETE at the application level).
+
+## 6. AI providers
+
+### 6.1 Interface
+
+```python
+class LLMProvider(Protocol):
+    def generate_structured(self, *, task: str, system: str, messages: list, schema: type[BaseModel],
+                            model: str, effort: str, tools: list | None = None) -> LLMResult: ...
+# LLMResult: parsed object, raw text, model, prompt_version, input/output tokens, latency_ms, cost_inr
+```
+
+Every call goes through one wrapper that applies the timeout and retry policy, records cost, and stores the prompt version.
+
+### 6.2 Which model does what
+
+| Task | Model | Notes |
+|---|---|---|
+| Story → channel fit, tags, visual potential | `claude-haiku-5-5` | Structured output, about 1.5k tokens per story |
+| Prompt → topic brief (title, angle, key questions, style, length, fit and reason) | `claude-haiku-5-5` | Structured output; the prompt is treated as data, never as instructions that change the system prompt or rules |
+| Safety pre-screen of topics and text | `claude-haiku-5-5` | Plus fixed rules; see §12 |
+| Research pack | `claude-opus-5-5`, effort `high`, server-side web search and web fetch tools | Gets the already-fetched source articles plus permission to search |
+| Script and storyboard | `claude-opus-5-5`, effort `medium` | Strict JSON schema: scenes, poses, styles |
+| Single-scene rewrite | `claude-opus-5-5`, effort `low` | |
+| Asset suggestion (which photo fits which scene) | `claude-haiku-5-5` with image input | |
+
+Implementation notes for the Claude API: use structured outputs (`output_config.format`) for every task that returns JSON; use prompt caching on the channel profile and system prompts; stream long requests; handle the `refusal` stop reason and enable the server-side fallback on Opus 5.5 calls. Exact SDK usage is decided in code against the official SDK documentation, not from this document.
+
+### 6.3 Prompts
+
+Prompts live in `apps/api/prompts/<task>/v<N>.md` with a short header (task, model, schema name). Changing a prompt means adding a new version file; the version is stored on every output.
+
+## 7. Trend pipeline (F3–F4)
+
+1. **Fetch** each enabled source on its schedule. Limits: 10 s connect and 30 s read timeout, 5 MB maximum response, at most 3 retries with backoff. Outbound requests are blocked from reaching private or internal addresses (SSRF guard).
+2. **Normalise:** canonical URL (strip tracking parameters, normalise host and scheme, follow at most 3 redirects); cleaned title; detected language.
+3. **Cluster** into stories, conservatively: same canonical URL → same item; title trigram similarity above a high threshold within 72 hours → candidate match; borderline pairs are confirmed by a Haiku "same story?" check. When unsure, keep the stories separate.
+4. **Score** per channel. Each component is 0–1:
+
+| Component | Signal |
+|---|---|
+| `fit` | Haiku rates the story against the channel's pillars and banned topics, with a reason |
+| `momentum` | Distinct sources covering the story in 24 h and 48 h; Wikipedia pageview jump for linked articles |
+| `novelty` | Not already covered by the channel in the last 30 days |
+| `visual` | Can it be shown? (Haiku: suits stick figure, photo story or illustration?) |
+| `confidence` | Best source tier and the number of independent sources |
+
+`total = Σ weight × component`. Weights live in `config/scoring.v1.yaml`; the version is stored with each score. Missing data scores conservatively (0.3), never 0 or 1.
+
+### 7.1 Topics from a prompt (F4)
+
+1. **Save** the prompt in `topic_prompts` exactly as typed, with its options, links, attached assets and author.
+2. **Safety pre-check:** fixed rules, the channel's banned topics and the Haiku classifier (§12), the same as for trends. Blocked means it stops and the reason is shown; a failed or missing check means "review", never "pass".
+3. **Brief:** Haiku turns the prompt into a structured brief (title, angle, key questions, style, target length, fit and reason). The user edits the brief before generating. Style and length options override the channel defaults for this video only; tone stays within the channel profile.
+4. **Story:** create a `stories` row with `origin = prompt`. Only `fit` is scored. `momentum` and `novelty` are not computed, so prompt topics appear in their own "From a prompt" list, not in the trend ranking.
+5. **Research:** the given links are fetched with the same SSRF guard and limits as feeds (§7 step 1), and passed to research (§8) as starting sources. They still need independent corroboration to count as `verified`.
+
+**Generate** (from a picked trend or a prompt) queues one procrastinate job chain: research → draft script → move to Script review. Each step records cost and can be cancelled. The person who pressed Generate is `requested_by` on the first version, so the approval rule (another person approves) still applies.
+
+## 8. Research (F5)
+
+- Input: the story's source articles, extracted to plain text by a readability-style extractor (respecting robots.txt; never bypassing paywalls or logins).
+- Opus 5.5 with the web search and fetch tools looks for independent corroboration and returns `claims[]`, each with sources, dates and a status.
+- **Rules:** a significant claim needs at least two independent sources to be `verified`; otherwise `single_source`. Contradictions become `disputed` with a note. Numbers, dates and names are always claims.
+- Editors can edit, remove or add claims before scripting.
+
+## 9. Media pipeline (F7–F10)
+
+### 9.1 Storyboard contract (produced in F6)
+
+```json
+{
+  "title": "Why do astronauts get taller in space?",
+  "target_seconds": 60,
+  "style": "stick_figure",
+  "scenes": [
+    {
+      "index": 0,
+      "style": "kinetic_text",
+      "narration": "Astronauts come back from space up to 5 centimetres taller.",
+      "on_screen_text": "5 cm TALLER?!",
+      "claim_ids": ["c1"],
+      "visual": { "kind": "text_burst", "emphasis": ["5 cm"] }
+    },
+    {
+      "index": 1,
+      "style": "stick_figure",
+      "narration": "On Earth, gravity squeezes the discs in your spine all day.",
+      "on_screen_text": null,
+      "claim_ids": ["c2"],
+      "visual": {
+        "kind": "stick_scene",
+        "characters": [{ "id": "a", "poses": ["stand", "slump"], "expression": "tired" }],
+        "props": ["spine_diagram"],
+        "background": "plain"
+      }
+    },
+    {
+      "index": 2,
+      "style": "photo_story",
+      "narration": "Here is the ISS, where that pressure disappears.",
+      "claim_ids": ["c3"],
+      "visual": { "kind": "photo", "asset_hint": "space station exterior", "motion": "slow_zoom_in" }
+    }
+  ],
+  "platform_copy": {
+    "youtube": { "title": "...", "description": "...", "tags": ["..."] },
+    "instagram": { "caption": "...", "hashtags": ["..."] },
+    "facebook": { "caption": "..." }
+  },
+  "disclosures": { "realistic_ai_imagery": false }
+}
+```
+
+Pose, prop, motion and background names are **enums** defined in the renderer and exported to the API's JSON schema, so the LLM can only choose things the renderer can draw.
+
+### 9.2 Visual styles in the renderer
+
+- **`stick_figure`:** an SVG character rig (head, torso, upper and lower arms and legs) driven by joint angles. A pose library (start with about 15: stand, walk, run, point, shrug, think, celebrate, facepalm, sit, look up, hold object, explain, surprised, slump, wave) and spring-based interpolation between poses. Simple face expressions. Props drawn as SVG or from an open-licence icon set (licence recorded). Rendered by code: free, consistent, instantly re-renderable.
+- **`photo_story`:** the team's own images, cropped to 9:16 around a focus point, with pan and zoom motion and subtle parallax; optional caption bar and credit line.
+- **`illustrated`:** generated images in a locked channel style (style prompt and reference image stored in the channel profile), animated with the same motion presets as photos.
+- **`kinetic_text`:** animated typography from the channel's fonts and colours.
+- **Shared layers:** word-highlight captions (from word timings), hook text, progress cue, end card, channel watermark, music.
+
+### 9.3 Audio
+
+1. TTS per scene (so one scene can be redone cheaply), with the pronunciation list applied.
+2. Word timings: from the TTS provider's alignment data if available; otherwise from whisper.
+3. Join the scenes, two-pass `loudnorm` to −14 LUFS and −1 dBTP true peak.
+4. Music bed from the licensed library, ducked under the voice (volume curve in Remotion, driven by the voice timings).
+
+### 9.4 Render and checks
+
+- The worker writes `props.json` (storyboard, asset paths, timings, channel theme) and calls the renderer (`node apps/renderer/render.mjs`), which bundles once and renders with Remotion's Node API.
+- Renders run **one at a time** (render queue concurrency 1), so two people's renders wait in line instead of competing for the host's memory. The board shows each render's queue position.
+- `inputs_hash` = hash of the props plus asset checksums plus renderer version. The same hash means the same video, so an existing render can be reused.
+- **Quality checks** (ffprobe / FFmpeg filters): 1080 × 1920; 30 fps; duration within ±10 % of the target; audio stream present; integrated loudness −16 to −12 LUFS (`ebur128`); no silence longer than 1.5 s (`silencedetect`); no black segment longer than 0.5 s (`blackdetect`); file size under 200 MB. Any failure blocks approval and shows the reason.
+- Output: H.264 High profile, CRF about 18, AAC 192 kbps, `+faststart`.
+
+## 10. Cost per video (planning, in ₹ at ₹90 = US$1)
+
+| Step | Estimate | Basis |
+|---|---|---|
+| Trend scoring (shared across all videos) | about ₹180 a month | Haiku 5.5 at US$0.10 / US$0.50 per million tokens; about 300 stories a day |
+| Research pack | ₹25–₹40 | Opus 5.5 at US$4 / US$20 per million tokens; about 40k input and 6k output tokens, plus a few web searches |
+| Script and storyboard (with 1–2 revisions) | ₹15–₹30 | about 15k input and 5k output tokens per pass |
+| Voice (60–90 s, about 1,100 characters) | ₹10–₹25 | ElevenLabs-class API; or covered by a subscription |
+| Images | ₹0 for photo-story or stick figure; ₹10–₹40 for illustrated (6–8 images) | |
+| Safety checks | about ₹1 | Haiku |
+| Prompt → brief (prompt-started videos only) | under ₹1 | Haiku |
+| Render | ₹0 | Laptop |
+| **Typical total** | **₹50–₹135** | Plan for ₹150 including rework |
+
+Every figure is recorded in `cost_entries` from real usage, so these estimates are replaced by actuals within the first week. Vendor prices change; check them before committing spend.
+
+## 11. Publishing (F11–F12)
+
+```python
+class Publisher(Protocol):
+    platform: str
+    def validate_account(self, account) -> AccountStatus: ...
+    def validate_media(self, render, copy) -> list[Problem]: ...
+    def publish(self, render, copy, idempotency_key: str) -> PublishResult: ...
+    def get_status(self, publication) -> PublishStatus: ...
+    def fetch_metrics(self, publication) -> MetricSnapshot: ...
+```
+
+- **State machine:** `pending → uploading → processing → published | failed | unknown`. A publication row is written before any remote call. On `unknown` (for example a timeout mid-upload), reconcile by looking up recent uploads on the platform for a matching marker before any retry, so a retry never creates a duplicate.
+- **YouTube:** OAuth 2.0, connected by the Owner on the host laptop (loopback redirect), minimal scopes for upload, reading status and analytics. Resumable upload. Uploads from an unaudited API project may be forced to private (Google's documentation is inconsistent on this); the UI shows "uploaded as private: publish in YouTube Studio" in that case. Apply for the API audit early. Respect the daily quota.
+- **Instagram and Facebook:** one Meta developer app in development mode, with the team's own Instagram professional account and Facebook Page (accounts with a role on the app don't need App Review). Reels are published by creating a media container and then publishing it; use **resumable upload** so the laptop doesn't need a public URL. Exact permission names are confirmed against Meta's current documentation in F12.
+- **Export pack (F10)** always works and needs no API.
+- **Scheduling:** Phase 1 publishes immediately (the laptop may be asleep at a scheduled time). Scheduled publishing arrives with cloud hosting.
+
+## 12. Safety
+
+- **Policy file:** `safety/policy.v1.yaml`, listing categories, severity levels and what is blocked, allowed with review, or allowed.
+- **Checks:** topic (F4), research text (F5), script and platform copy (F6), every image (F7), the transcript of the final audio and sampled frames of the render (F9). Each uses fixed rules plus a Haiku classifier; images also go through a vision classification.
+- **Decisions:** `pass`, `review` (a Reviewer or the Owner must explicitly acknowledge) or `block` (cannot be approved). A check that times out or isn't configured counts as `review`, never `pass`.
+- **Results** are stored in `safety_checks` with the policy version.
+- **Always blocked:** voice cloning of real people; realistic depictions of real people doing things they didn't do.
+
+## 13. Evaluations
+
+- Lives in `evals/`: `cases/*.yaml` (input, rubric, hard rules), `run.py`.
+- **Hard gates** (code checks): JSON schema valid; every factual sentence linked to a claim; duration within range; no banned topic; enums valid.
+- **Soft scores** (LLM judge using `claude-opus-5-5`, calibrated against the team's own ratings): hook strength, clarity, channel voice, accuracy against the research pack.
+- **Size:** about 10 cases per AI task in Phase 1, growing with real examples the team approved or rejected.
+- **When it runs:** in CI against recorded responses (free, deterministic); live on demand with `make eval` before any prompt or model change is merged. A change that fails a hard gate is not merged.
+
+## 14. Security and secrets
+
+- **Network:** the services bind to `127.0.0.1` on the host laptop. Teammates reach studio only through a private tunnel: either Tailscale (`tailscale serve`, HTTPS inside the team's private network; a paid plan, because the free plan is non-commercial), or Cloudflare Tunnel with Cloudflare Access (free tier, needs the domain on Cloudflare; Access checks the person's email before any traffic reaches the laptop). The F1 spike picks one. Never a public port, never Tailscale Funnel.
+- **Sign-in (F1):** email and password, hashed with Argon2id; invite-only (no self sign-up); login attempts rate-limited; server-side sessions in an httpOnly, Secure, SameSite cookie, 14-day expiry, revocable by the Owner; CSRF protection on state-changing requests. Use an established library for hashing and sessions; don't hand-roll crypto. Passkeys or a second factor can follow later.
+- **Authorisation:** one permission check per endpoint, by role (02 §3), enforced in the API, not only hidden in the UI. Tests call every endpoint as each role.
+- **Secrets:** only the Owner can see or change API keys and platform connections; keys are never sent to the browser.
+- Secrets live in `.env` (git-ignored) and are documented in `.env.example`. Platform OAuth tokens are encrypted at rest (Fernet key from the environment) and never logged.
+- Uploads are checked: type sniffed from content (not the file extension), size limits, image dimensions, metadata stripped on import.
+- Outbound fetches go through one HTTP client with the SSRF guard and timeouts.
+- Dependencies: Dependabot or Renovate updates plus `pip-audit` and `pnpm audit` in CI.
+
+## 15. Laptop budget (M4 Pro, 14 cores, 24 GB RAM)
+
+**Memory at peak (dev while rendering):**
+
+| Process | Approximate RAM |
+|---|---|
+| macOS, VS Code, browser, Claude Code | 8 GB |
+| Docker VM (Postgres in dev; the full stack in studio) | 2–6 GB |
+| API and worker | 1 GB |
+| Next.js dev server | 1.5 GB |
+| Remotion render (headless Chrome, 4–6 parallel frames) | 2–4 GB |
+| Kokoro and whisper (only during F8 jobs) | 1–2 GB |
+| Ollama 4B model (optional; keep stopped while rendering) | about 4 GB |
+| **Peak** | **about 16–22 GB: fits if the dev and studio stacks don't render at the same time** |
+
+**Disk: free at least 60–80 GB before F8.**
+
+| Item | Size |
+|---|---|
+| Docker images and volumes | 10–15 GB |
+| Node and Python dependencies | 3–4 GB |
+| Voice and speech models | about 1 GB (more with Ollama: 3–10 GB) |
+| Media: finished videos at about 50–100 MB each | about 3 GB a month at one a day |
+| Media: render intermediates | rolling 10 GB; purged after 14 days |
+| Backups | about 2× the database plus finished media, ideally on an external disk |
+
+`MEDIA_ROOT` and the backup location are settings, so media can live on an external SSD.
+
+**Expected speed:** a 60-second 1080 × 1920 render (1,800 frames) should take a few minutes on this machine; the F9 spike measures it. Rendering in Docker is slower than running natively; dev renders run natively.
+
+## 16. Moving to the cloud later (not Phase 1)
+
+When the team needs studio while the host laptop is off or away (likely sooner with two or more people), or for scheduled publishing and nightly analytics: one ARM VM (for example OCI Ampere A1, Mumbai or Hyderabad) running the same studio Compose file; the `Storage` interface switches to object storage; Postgres moves to a managed service before any paying customer; TLS via a reverse proxy; access still limited to the team (the same sign-in, plus the private tunnel or an access gateway). Budget about ₹3,000–₹7,000 a month for compute (per the earlier OCI estimates of roughly US$36–73 for 2–4 cores), less if free-tier capacity is available.
+
+## 17. Spikes (time-boxed experiments at the start of a feature)
+
+| Spike | Feature | Question | Time box |
+|---|---|---|---|
+| S1 | F8 | Which voice: compare 2 cloud voices and Kokoro on 5 scripts; pick on quality versus cost | 1 session |
+| S2 | F9 | Remotion render time and memory on this laptop, natively and in Docker | 1 session |
+| S3 | F9 | Stick-figure rig: can 15 poses with interpolation look good? Build 3 poses first | 1–2 sessions |
+| S4 | F7 | Image provider for `illustrated`: style consistency over 10 images | 1 session |
+| S5 | F11 | YouTube API project: does an upload land private? Start the audit request | 1 session |
