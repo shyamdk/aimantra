@@ -14,6 +14,7 @@ app = procrastinate.App(
     connector=procrastinate.PsycopgConnector(conninfo=get_settings().libpq_url),
     import_paths=["aimantra.worker", "aimantra.trends.jobs"],
 )
+configure_logging(get_settings().log_level, get_settings().log_json)  # every task logs the same way
 
 
 @app.periodic(cron="*/10 * * * *", periodic_id="heartbeat")

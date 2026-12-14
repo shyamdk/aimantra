@@ -26,7 +26,8 @@ MAX_BYTES = 5 * 1024 * 1024
 MAX_REDIRECTS = 3
 MAX_RETRIES = 3
 TIMEOUT = httpx.Timeout(30.0, connect=10.0)
-USER_AGENT = f"Mozilla/5.0 (compatible; AIMantra/{__version__}; feed reader)"
+# plain and honest; some publishers' firewalls refuse "Mozilla/5.0 (compatible; …)" bot strings
+USER_AGENT = f"AIMantra/{__version__} (feed reader)"
 REDIRECTS = {301, 302, 303, 307, 308}
 RETRY_STATUS = {429, 500, 502, 503, 504}
 
