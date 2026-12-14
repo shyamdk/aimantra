@@ -39,6 +39,7 @@ from aimantra.editorial.schemas import (
     CommentOut,
     DecisionIn,
     Flag,
+    Member,
     NotificationOut,
     SaveResult,
     SceneRewriteIn,
@@ -797,3 +798,9 @@ def version_diff(db: Session, version_id: uuid.UUID, against_id: uuid.UUID | Non
     if other is not None and other.item_id != v.item_id:
         raise AppError(409, "wrong_video", "Those versions belong to different videos.")
     return sb.diff(other.payload if other else {}, v.payload)
+
+
+def members(db: Session) -> list[Member]:
+    """Active people, for the assignee picker (names only; managing people stays with the Owner)."""
+    rows = db.scalars(select(User).where(User.status == UserStatus.active).order_by(User.email))
+    return [Member(id=u.id, name=u.name or u.email, email=u.email, role=u.role.value) for u in rows]

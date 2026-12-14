@@ -149,3 +149,10 @@ class ScriptState(BaseModel):
     claims: dict[str, dict[str, Any]]  # claim id → {text, status, position} for the latest pack
     comments: list[CommentOut]
     approval_rule: bool
+
+
+class Member(BaseModel):
+    id: uuid.UUID
+    name: str
+    email: str
+    role: str

@@ -17,6 +17,7 @@ from aimantra.editorial.schemas import (
     BoardCard,
     CommentIn,
     DecisionIn,
+    Member,
     NotificationOut,
     SaveResult,
     SceneRewriteIn,
@@ -47,6 +48,19 @@ def queue_draft(item_id: uuid.UUID) -> bool:
 @router.get("/board")
 def board(db: DB, cur: Viewer) -> list[BoardCard]:
     return service.board(db)
+
+
+@router.get("/catalog")
+def catalog(cur: Viewer) -> dict[str, Any]:
+    """What the renderer can draw: the choices the script editor offers."""
+    from aimantra.editorial import storyboard
+
+    return {k: v for k, v in storyboard.catalog().items() if k != "about"}
+
+
+@router.get("/team")
+def team(db: DB, cur: Editor) -> list[Member]:
+    return service.members(db)
 
 
 @router.get("/videos/{item_id}/script")

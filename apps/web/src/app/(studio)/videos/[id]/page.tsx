@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import { Research } from "@/components/Research";
+import { VideoPage as Video } from "@/components/VideoPage";
 
 export const metadata = { title: "Video" };
 
@@ -9,7 +9,7 @@ type Params = Promise<{ id: string }>;
 /** The id is request data: read it inside Suspense so the shell can still be prerendered. */
 async function VideoById({ params }: { params: Params }) {
   const { id } = await params;
-  return <Research id={id} />;
+  return <Video id={id} />;
 }
 
 export default function VideoPage({ params }: { params: Params }) {

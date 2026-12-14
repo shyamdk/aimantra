@@ -1,7 +1,7 @@
-import { Videos } from "@/components/Videos";
+import { Board } from "@/components/Board";
 
 export const metadata = { title: "Videos" };
 
 export default function VideosPage() {
-  return <Videos />;
+  return <Board />;
 }
