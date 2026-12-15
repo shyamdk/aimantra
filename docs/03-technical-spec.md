@@ -50,7 +50,7 @@ Team browsers ───────► │  web  (Next.js + TypeScript)         
 | LLM | Claude via the official `anthropic` Python SDK: **Claude Opus 5.5** (`claude-opus-5-5`) for research and scripts; **Claude Haiku 5.5** (`claude-haiku-5-5`) for bulk scoring, tagging and safety pre-screening | Research quality is the product; bulk steps are cheap on Haiku |
 | Local LLM (optional) | Ollama behind the same interface | Offline drafts and model comparisons; not required in Phase 1 |
 | Voice | ElevenLabs-class cloud TTS (returns timing data for captions); **Kokoro** (Apache-2.0, local) for free drafts | Quality where it shows; free where it doesn't |
-| Speech-to-text | whisper.cpp or faster-whisper (chosen in the F8 spike) | Word timings for local voice and quality checks |
+| Speech-to-text | Not used yet: both voices return their own word timings (D33). faster-whisper missed the ±100 ms timing target in the F8 spike | Available later for quality checks if needed |
 | Image generation | One provider behind an interface; chosen in the F7 spike by quality in the channel's style versus cost (current options run about ₹1.5–₹6 per image) | Only used by the `illustrated` style |
 | Storage | Local folder behind a `Storage` interface (S3-compatible implementation later) | Simple now; cloud-ready |
 | Packaging | Docker (`linux/arm64` images), Docker Compose | Same images locally and in the cloud |
@@ -303,6 +303,14 @@ Pose, prop, motion and background names are **enums** defined in the renderer an
 2. Word timings: from the TTS provider's alignment data if available; otherwise from whisper.
 3. Join the scenes, two-pass `loudnorm` to −14 LUFS and −1 dBTP true peak.
 4. Music bed from the licensed library, ducked under the voice (volume curve in Remotion, driven by the voice timings).
+
+**As built (F8, D33):**
+- Voices: `providers/tts/` with a Kokoro adapter (timestamped ONNX export, run with ONNX Runtime; espeak-ng phonemes; model files in `<media>/models/kokoro` from `make voice-models`) and an ElevenLabs adapter (`/with-timestamps`, raw 24 kHz PCM, off until `ELEVENLABS_API_KEY` is set). The channel's `voice_id` is `<provider>:<voice>`; empty means `config/voice.yaml` `default_voice` (`kokoro:af_heart`).
+- Word timings come from the voice (model durations or character times); whisper isn't used. Captions keep the script's words when the pronunciation list changes what is said.
+- `audio_tracks`: one row per request (voice, scenes with clip keys and times, word timings, loudness of voice and mix, music, ₹ cost, who asked). Clips are stored under `audio/clips/` by a hash of voice and spoken words and reused; "redo scene" makes a new take of one scene. Files: `audio/tracks/<video>/<n>/voice.wav` (48 kHz mono) and `mix.wav` (48 kHz stereo).
+- Music: assets of kind `music` (MP3, WAV, M4A, FLAC, OGG; 5 s to 20 min; up to 40 MB; re-encoded to AAC). The bed sits at −20 dB, dips a further 10 dB while someone speaks (ramps of about 120 ms and 350 ms), carries on 1.5 s after the last word and fades. The mix is normalised like the voice.
+- Every clip writes a `cost_entries` row in characters (₹0 for Kokoro); a paid voice checks the monthly cap first. One voice-over job runs at a time.
+- Missing setup is reported in words: no FFmpeg (`brew install ffmpeg`; in the studio image), no model (`make voice-models`), no key.
 
 ### 9.4 Render and checks
 

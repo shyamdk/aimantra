@@ -106,6 +106,7 @@ No secret is needed for CI except, later, an optional key for live evals that ru
 | `make create-owner EMAIL=… [STUDIO=1]` | Make someone an Owner (the first Owner at install); they then sign in with Google |
 | `make login-link EMAIL=… [STUDIO=1]` | Emergency: print a one-time sign-in link, valid 15 minutes (host laptop only; logged) |
 | `make tunnel-up` / `tunnel-down` / `tunnel-status` / `tunnel-logs` | The Cloudflare Tunnel (§1.1) |
+| `make voice-models [STUDIO=1]` | Download the free Kokoro voice (about 330 MB, once) into the dev or studio media folder; run before the first voice-over (F8) |
 
 ## 6. Backups
 
