@@ -77,7 +77,7 @@ describe("Assets", () => {
   it("uploads with the source details as a form", async () => {
     const calls = stub("editor", ["assets.view", "assets.edit"], []);
     renderIt();
-    expect(await screen.findByText(/No pictures yet/)).toBeTruthy();
+    expect(await screen.findByText(/Nothing here yet/)).toBeTruthy();
     const file = new File([new Uint8Array([1, 2, 3])], "crater.jpg", { type: "image/jpeg" });
     fireEvent.change(screen.getByLabelText(/^Pictures/), { target: { files: [file] } });
     fireEvent.change(screen.getByLabelText(/^Tags/), { target: { value: "moon, #crater" } });
@@ -108,7 +108,36 @@ describe("Assets", () => {
     stub("editor", ["assets.view"], [asset({ safety_status: "review" })]);
     renderIt();
     fireEvent.click(await screen.findByText("A cratered Moon"));
-    expect(screen.queryByText("Upload pictures")).toBeNull();
+    expect(screen.queryByText("Upload pictures or music")).toBeNull();
     expect(screen.queryByRole("button", { name: "Allow this picture" })).toBeNull();
+  });
+
+  it("shows music with its length and a player, filtered by kind", async () => {
+    const calls = stub(
+      "editor",
+      ["assets.view", "assets.edit"],
+      [
+        asset({
+          id: "m1",
+          kind: "music",
+          mime: "audio/mp4",
+          width: null,
+          height: null,
+          duration_ms: 125_000,
+          filename: "bed.m4a",
+          description: "Calm bed",
+          safety_status: "review",
+          usable: false,
+          used_in: 2,
+        }),
+      ],
+    );
+    renderIt();
+    expect(await screen.findByText("Music · 2:05")).toBeTruthy();
+    expect(screen.getByText(/in 2 voice-overs/)).toBeTruthy();
+    fireEvent.click(screen.getByText("Calm bed"));
+    expect(document.querySelector("audio")?.getAttribute("src")).toBe("/api/assets/m1/file");
+    fireEvent.change(screen.getByLabelText("Kind"), { target: { value: "music" } });
+    await waitFor(() => expect(calls.some((c) => c.url.includes("kind=music"))).toBe(true));
   });
 });

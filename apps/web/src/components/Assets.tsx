@@ -6,6 +6,7 @@ import { useSession } from "@/components/SessionProvider";
 import {
   type Asset,
   type AssetMeta,
+  durationLabel,
   ORIGIN_HELP,
   ORIGIN_LABEL,
   type Origin,
@@ -19,12 +20,14 @@ import { api } from "@/lib/session";
 
 const ORIGINS = Object.keys(ORIGIN_LABEL) as Origin[];
 
-/** The asset library (F7): upload pictures with where they came from, find them, fix their details. */
+/** The asset library (F7, music from F8): upload pictures and music with where they came from, find
+ * them, fix their details. */
 export function Assets() {
   const { can } = useSession();
   const [assets, setAssets] = useState<Asset[] | null>(null);
   const [q, setQ] = useState("");
   const [showRemoved, setShowRemoved] = useState(false);
+  const [kind, setKind] = useState<"" | "image" | "music">("");
   const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const edit = can("assets.edit");
@@ -33,13 +36,14 @@ export function Assets() {
     const params = new URLSearchParams();
     if (q.trim()) params.set("q", q.trim());
     if (showRemoved) params.set("removed", "true");
+    if (kind) params.set("kind", kind);
     api<Asset[]>(`/api/assets?${params}`)
       .then((a) => {
         setAssets(a);
         setError(null);
       })
       .catch((e: Error) => setError(e.message));
-  }, [q, showRemoved]);
+  }, [q, showRemoved, kind]);
 
   useEffect(() => {
     load();
@@ -61,12 +65,25 @@ export function Assets() {
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <input
           type="search"
-          aria-label="Search pictures"
+          aria-label="Search the library"
           placeholder="Search descriptions, tags, credits…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           className="w-72 rounded border border-zinc-300 px-2 py-1"
         />
+        <label className="flex items-center gap-1">
+          Show
+          <select
+            aria-label="Kind"
+            value={kind}
+            onChange={(e) => setKind(e.target.value as "" | "image" | "music")}
+            className="rounded border border-zinc-300 p-1"
+          >
+            <option value="">everything</option>
+            <option value="image">pictures</option>
+            <option value="music">music</option>
+          </select>
+        </label>
         <label className="flex items-center gap-1">
           <input type="checkbox" checked={showRemoved} onChange={(e) => setShowRemoved(e.target.checked)} />
           Show removed
@@ -80,7 +97,7 @@ export function Assets() {
       {assets === null ? (
         <p className="text-zinc-500">Loading…</p>
       ) : assets.length === 0 ? (
-        <p className="text-zinc-500">{showRemoved ? "Nothing removed." : "No pictures yet. Upload the first one."}</p>
+        <p className="text-zinc-500">{showRemoved ? "Nothing removed." : "Nothing here yet. Upload the first one."}</p>
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {assets.map((a) => (
@@ -104,6 +121,17 @@ export function Assets() {
 }
 
 export function Thumb({ asset, className = "" }: { asset: Asset; className?: string }) {
+  if (asset.kind === "music")
+    return (
+      <div
+        className={`flex aspect-square w-full flex-col items-center justify-center rounded bg-zinc-100 text-zinc-500 ${className}`}
+      >
+        <span aria-hidden className="text-3xl">
+          ♪
+        </span>
+        <span className="text-xs">Music · {durationLabel(asset.duration_ms)}</span>
+      </div>
+    );
   // a blocked picture is blurred: people can see why without being shown it in full
   const blur = asset.safety_status === "block" ? "blur-md" : "";
   return (
@@ -127,7 +155,11 @@ function Status({ asset }: { asset: Asset }) {
     <p className={`text-xs ${tone}`}>
       {SAFETY_LABEL[asset.safety_status]}
       {asset.provenance_ok ? "" : " · source details missing"}
-      {asset.used_in ? ` · in ${asset.used_in} scene${asset.used_in === 1 ? "" : "s"}` : ""}
+      {asset.used_in
+        ? asset.kind === "music"
+          ? ` · in ${asset.used_in} voice-over${asset.used_in === 1 ? "" : "s"}`
+          : ` · in ${asset.used_in} scene${asset.used_in === 1 ? "" : "s"}`
+        : ""}
       {asset.removed ? " · removed" : ""}
     </p>
   );
@@ -201,7 +233,11 @@ function UploadForm({ onUploaded }: { onUploaded: () => void }) {
     for (const f of files) {
       try {
         await uploadAsset(f, { ...meta, tags: parseTags(tags) });
-        out.push(`${f.name}: uploaded; the safety check runs now.`);
+        out.push(
+          f.type.startsWith("audio/")
+            ? `${f.name}: uploaded; an Owner or Reviewer listens to it and clears it before it's used.`
+            : `${f.name}: uploaded; the safety check runs now.`,
+        );
       } catch (err) {
         out.push(`${f.name}: ${err instanceof Error ? err.message : "upload failed"}`);
       }
@@ -214,15 +250,16 @@ function UploadForm({ onUploaded }: { onUploaded: () => void }) {
 
   return (
     <details className="rounded border border-zinc-200 p-3" open>
-      <summary className="cursor-pointer font-medium">Upload pictures</summary>
+      <summary className="cursor-pointer font-medium">Upload pictures or music</summary>
       <form className="mt-2 grid gap-3 text-sm sm:grid-cols-2" onSubmit={submit}>
         <div className="space-y-2">
           <label className="block">
-            Pictures (JPEG, PNG or WebP; up to 20 MB; at least 720 pixels on the short side)
+            Pictures (JPEG, PNG or WebP; up to 20 MB; at least 720 pixels on the short side) or music (MP3, WAV, M4A,
+            FLAC or OGG; up to 40 MB)
             <input
               type="file"
               multiple
-              accept="image/jpeg,image/png,image/webp"
+              accept="image/jpeg,image/png,image/webp,audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/x-m4a,audio/flac,audio/ogg,.mp3,.wav,.m4a,.flac,.ogg"
               onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
               className="mt-0.5 block w-full"
             />
@@ -291,14 +328,20 @@ function AssetDetails({ asset, onChange, onGone }: { asset: Asset; onChange: (a:
   return (
     <div className="mt-2 space-y-2 border-t border-zinc-200 pt-2 text-xs">
       <p className="text-zinc-500">
-        {asset.width}×{asset.height} · {sizeLabel(asset.bytes)} · {asset.uploaded_by_name},{" "}
-        {formatWhen(asset.created_at)}
+        {asset.kind === "music" ? durationLabel(asset.duration_ms) : `${asset.width}×${asset.height}`} ·{" "}
+        {sizeLabel(asset.bytes)} · {asset.uploaded_by_name}, {formatWhen(asset.created_at)}
       </p>
       {asset.safety_reason ? <p>Safety check: {asset.safety_reason}</p> : null}
       {asset.provenance_problem ? <p className="text-amber-700">{asset.provenance_problem}</p> : null}
-      <a href={`/api/assets/${asset.id}/file`} target="_blank" rel="noreferrer" className="underline">
-        Open full size
-      </a>
+      {asset.kind === "music" ? (
+        <audio controls preload="none" src={`/api/assets/${asset.id}/file`} className="w-full">
+          <track kind="captions" />
+        </audio>
+      ) : (
+        <a href={`/api/assets/${asset.id}/file`} target="_blank" rel="noreferrer" className="underline">
+          Open full size
+        </a>
+      )}
       {edit ? (
         <form
           className="space-y-2"

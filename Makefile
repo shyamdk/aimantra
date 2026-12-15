@@ -9,7 +9,7 @@ DEVENV := set -a && source .env.dev && set +a &&
 .PHONY: help setup dev dev-db dev-down test test-api test-web test-renderer lint types format eval eval-research eval-scripts catalog \
         migration migrate images release rollback studio-up studio-down studio-logs backup restore \
         restore-test smoke clean-media backup-schedule create-owner login-link tunnel-up tunnel-down \
-        tunnel-status tunnel-logs
+        tunnel-status tunnel-logs voice-models
 
 help: ## list targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[1m%-16s\033[0m %s\n", $$1, $$2}'
@@ -63,6 +63,13 @@ catalog: ## copy the renderer's catalog (poses, props, …) to the API, which bu
 
 eval-offline: ## grade recorded eval answers (no network, no cost; what CI runs)
 	python3 evals/run.py --offline
+
+voice-models: ## download the free Kokoro voice (about 330 MB, once): make voice-models [STUDIO=1]
+	@if [ -n "$(STUDIO)" ]; then \
+	  source $(S)/lib.sh && load_env .env.studio && python3 $(S)/fetch_voice_models.py "$${VOICE_MODELS_DIR:-$$STUDIO_MEDIA_ROOT/models}"; \
+	else \
+	  $(DEVENV) $(API) python3 ../../$(S)/fetch_voice_models.py "$${VOICE_MODELS_DIR:-$$MEDIA_ROOT/models}"; \
+	fi
 
 migration: ## create an Alembic revision: make migration NAME=add_x
 	@test -n "$(NAME)" || (echo "usage: make migration NAME=short_name" && exit 2)

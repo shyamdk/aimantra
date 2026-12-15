@@ -30,6 +30,7 @@ class Permission(enum.StrEnum):
     assets_view = "assets.view"
     assets_edit = "assets.edit"  # upload, describe, remove own, pick pictures for scenes, suggestions (F7)
     assets_clear = "assets.clear"  # allow an image the safety screen sent for review (F7)
+    audio_edit = "audio.edit"  # make or redo a video's voice-over, choose its music (F8)
 
 
 _EVERYONE = frozenset(Role)
@@ -55,6 +56,7 @@ ROLE_PERMISSIONS: dict[Permission, frozenset[Role]] = {
     Permission.assets_view: _EVERYONE,
     Permission.assets_edit: _EVERYONE,  # docs/02 §3: Editors make videos; everyone can add pictures
     Permission.assets_clear: frozenset({Role.owner, Role.reviewer}),  # the same people who approve
+    Permission.audio_edit: _EVERYONE,  # docs/02 §3: Editors make videos; the free voice costs nothing
 }
 
 

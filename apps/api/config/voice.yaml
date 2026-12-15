@@ -1,0 +1,19 @@
+# Voice and audio settings (F8, docs/03 §9.3, D33). Changing a value here needs a restart.
+
+# Used when the channel profile has no voice set. Form: <provider>:<voice>.
+default_voice: kokoro:af_heart
+
+elevenlabs:
+  model: eleven_multilingual_v2
+  # US$ per 1,000 characters, for the cost ledger. Approximate: the real price depends on the plan
+  # (a subscription includes characters). Check https://elevenlabs.io/pricing before relying on it.
+  usd_per_1k_chars: 0.30
+
+audio:
+  scene_gap_ms: 250        # silence between scenes
+  loudness_lufs: -14       # integrated loudness target (two-pass loudnorm)
+  true_peak_db: -1.0
+  loudness_tolerance: 1.0  # LU either side of the target that still counts as "within target"
+  music_db: -20            # music bed level under silence, relative to full scale before ducking
+  duck_db: 10              # how much further the music drops while someone speaks
+  music_tail_ms: 1500      # music carries on after the last word, then fades

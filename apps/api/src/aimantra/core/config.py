@@ -44,6 +44,11 @@ class Settings(BaseSettings):
     # model server is Ollama on the host (studio's containers reach it at host.docker.internal)
     ollama_url: str = "http://127.0.0.1:11434"
 
+    # voice (F8): ElevenLabs is optional (empty leaves it off); the free local voice's model files live
+    # under <models dir>/kokoro (`make voice-models`). Empty models dir means <MEDIA_ROOT>/models.
+    elevenlabs_api_key: SecretStr = SecretStr("")
+    voice_models_dir_override: Path | None = Field(default=None, alias="VOICE_MODELS_DIR")
+
     @field_validator("public_origins")
     @classmethod
     def _origins(cls, v: str) -> str:
@@ -63,10 +68,20 @@ class Settings(BaseSettings):
     def google_configured(self) -> bool:
         return bool(self.google_client_id and self.google_client_secret.get_secret_value())
 
+    @field_validator("voice_models_dir_override", mode="before")
+    @classmethod
+    def _empty_is_unset(cls, v: object) -> object:
+        return None if isinstance(v, str) and not v.strip() else v
+
     @field_validator("media_root")
     @classmethod
     def _absolute_media(cls, v: Path) -> Path:
         return v.expanduser().resolve()
+
+    @property
+    def voice_models_dir(self) -> Path:
+        d = self.voice_models_dir_override
+        return d.expanduser().resolve() if d else self.media_root / "models"
 
     @property
     def sqlalchemy_url(self) -> str:

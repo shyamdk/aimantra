@@ -34,7 +34,7 @@ export function Visuals({ id }: { id: string }) {
 
   useEffect(() => {
     load();
-    api<Asset[]>("/api/assets?usable=true")
+    api<Asset[]>("/api/assets?usable=true&kind=image")
       .then(setLibrary)
       .catch(() => undefined);
   }, [load]);

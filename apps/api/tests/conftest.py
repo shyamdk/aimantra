@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from fake_google import FakeGoogle
 from fake_llm import FakeLLM
+from fake_tts import FakeTTS
 
 if TYPE_CHECKING:
     from aimantra.identity.models import User
@@ -64,7 +65,7 @@ def test_database(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
 
 IDENTITY_TABLES = "audit_events, sessions, login_links, invites, users"
 CONTENT_TABLES = (
-    "scene_assets, assets, notifications, comments, approvals, content_versions, "
+    "audio_tracks, scene_assets, assets, notifications, comments, approvals, content_versions, "
     "claim_sources, claims, pack_articles, "
     "research_packs, cost_entries, safety_checks, content_items, "
     "story_scores, story_items, stories, topic_prompts, "
@@ -106,6 +107,17 @@ def llm() -> Iterator[FakeLLM]:
     llm_module.set_providers({"claude": fake, "ollama": local})
     yield fake
     llm_module.set_providers(None)
+
+
+@pytest.fixture(autouse=True)
+def voice() -> Iterator[dict[str, FakeTTS]]:
+    """Every test gets fake voices (F8): the free one as "kokoro", a paid one as "elevenlabs"."""
+    from aimantra.providers import tts
+
+    fakes = {"kokoro": FakeTTS("kokoro"), "elevenlabs": FakeTTS("elevenlabs", paid=True)}
+    tts.set_providers(dict(fakes))
+    yield fakes
+    tts.set_providers(None)
 
 
 @pytest.fixture

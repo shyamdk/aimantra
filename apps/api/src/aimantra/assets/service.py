@@ -17,7 +17,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from aimantra.assets import images
+from aimantra.assets import audio_files, images
 from aimantra.assets.models import Asset, AssetSafety, Origin, SceneAsset
 from aimantra.assets.schemas import (
     AssetMetaIn,
@@ -62,17 +62,22 @@ def asset_for(db: Session, asset_id: uuid.UUID) -> Asset:
     return a
 
 
+def _noun(a: Asset) -> str:
+    return "music track" if a.kind == "music" else "image"
+
+
 def provenance_problem(a: Asset) -> str | None:
     """Why the provenance record isn't complete, or None. An asset with a problem can't be used."""
+    n = _noun(a)
     if a.origin == Origin.licensed:
         if not a.licence.strip():
-            return "A licensed image needs the licence (for example the stock site's licence name)."
+            return f"A licensed {n} needs the licence (for example the stock site's licence name)."
         if not (a.source_url or a.credit.strip()):
-            return "A licensed image needs where it came from: a link or a credit."
+            return f"A licensed {n} needs where it came from: a link or a credit."
     if a.origin == Origin.public_domain and not a.source_url:
-        return "A public-domain image needs a link to where it was found."
+        return f"A public-domain {n} needs a link to where it was found."
     if a.origin == Origin.generated and not a.licence.strip():
-        return "A generated image needs the model and its terms in the licence field."
+        return f"A generated {n} needs the model and its terms in the licence field."
     return None
 
 
@@ -81,14 +86,17 @@ def usable(a: Asset) -> bool:
 
 
 def why_unusable(a: Asset) -> str | None:
+    n = _noun(a)
     if a.removed_at is not None:
-        return "This image was removed from the library."
+        return f"This {n} was removed from the library."
     if (p := provenance_problem(a)) is not None:
         return p
+    if a.kind == "music" and a.safety_status == AssetSafety.review:
+        return "Music isn't checked by AI: an Owner or Reviewer listens to it and clears it first."
     return {
-        AssetSafety.pending: "The image hasn't been safety-checked yet.",
+        AssetSafety.pending: f"The {n} hasn't been safety-checked yet.",
         AssetSafety.review: "The safety check asked for a person to look; an Owner or Reviewer can clear it.",
-        AssetSafety.blocked: "The safety check blocked this image.",
+        AssetSafety.blocked: f"The safety check blocked this {n}.",
     }.get(a.safety_status)
 
 
@@ -101,17 +109,23 @@ def _names(db: Session, ids: set[uuid.UUID]) -> dict[uuid.UUID, str]:
 def outs(db: Session, assets: list[Asset]) -> list[AssetOut]:
     names = _names(db, {a.uploaded_by for a in assets})
     ids = [a.id for a in assets]
-    uses = (
-        dict(
-            db.execute(
-                select(SceneAsset.asset_id, func.count())
-                .where(SceneAsset.asset_id.in_(ids))
-                .group_by(SceneAsset.asset_id)
-            ).all()
-        )
-        if ids
-        else {}
-    )
+    uses: dict[uuid.UUID, int] = {}
+    if ids:
+        from aimantra.audio.models import AudioTrack
+
+        for aid, n in db.execute(
+            select(SceneAsset.asset_id, func.count())
+            .where(SceneAsset.asset_id.in_(ids))
+            .group_by(SceneAsset.asset_id)
+        ).all():
+            uses[aid] = uses.get(aid, 0) + n
+        for mid, n in db.execute(
+            select(AudioTrack.music_asset_id, func.count())
+            .where(AudioTrack.music_asset_id.in_(ids))
+            .group_by(AudioTrack.music_asset_id)
+        ).all():
+            if mid is not None:
+                uses[mid] = uses.get(mid, 0) + n
     return [
         AssetOut(
             id=a.id,
@@ -119,6 +133,7 @@ def outs(db: Session, assets: list[Asset]) -> list[AssetOut]:
             mime=a.mime,
             width=a.width,
             height=a.height,
+            duration_ms=a.duration_ms,
             bytes=a.bytes,
             filename=a.filename,
             origin=a.origin.value,
@@ -147,9 +162,17 @@ def out(db: Session, a: Asset) -> AssetOut:
 
 
 def library(
-    db: Session, *, q: str = "", tag: str = "", usable_only: bool = False, removed: bool = False
+    db: Session,
+    *,
+    q: str = "",
+    tag: str = "",
+    usable_only: bool = False,
+    removed: bool = False,
+    kind: str = "",
 ) -> list[AssetOut]:
     stmt = select(Asset).order_by(Asset.created_at.desc())
+    if kind:
+        stmt = stmt.where(Asset.kind == kind)
     stmt = stmt.where(Asset.removed_at.is_not(None) if removed else Asset.removed_at.is_(None))
     rows = list(db.scalars(stmt))
     if q:
@@ -182,7 +205,19 @@ def _tags(raw: list[str]) -> list[str]:
 
 
 def upload(db: Session, *, actor: User, raw: bytes, filename: str, meta: AssetMetaIn) -> Asset:
-    """Check, clean and store an image. The caller commits and then queues the safety screen."""
+    """Check, clean and store an image or a music track. The caller commits and then, for an image,
+    queues the safety screen."""
+    if not audio_files.looks_like_image(raw):
+        try:
+            return _upload_music(db, actor=actor, music=audio_files.clean(raw), filename=filename, meta=meta)
+        except AppError as e:
+            if e.code != "unsupported_type":
+                raise
+            raise AppError(
+                415,
+                "unsupported_type",
+                "Upload a JPEG, PNG or WebP picture, or music as MP3, WAV, M4A, FLAC or OGG.",
+            ) from None
     cleaned = images.clean(raw)
     existing = db.scalar(select(Asset).where(Asset.sha256 == cleaned.sha256))
     if existing is not None:
@@ -226,11 +261,60 @@ def upload(db: Session, *, actor: User, raw: bytes, filename: str, meta: AssetMe
     return a
 
 
+def _upload_music(
+    db: Session, *, actor: User, music: audio_files.CleanedAudio, filename: str, meta: AssetMetaIn
+) -> Asset:
+    """Music isn't screened by AI: it waits in "review" until an Owner or Reviewer has listened to it
+    (a missing check means review, never pass)."""
+    existing = db.scalar(select(Asset).where(Asset.sha256 == music.sha256))
+    if existing is not None:
+        raise AppError(
+            409, "duplicate", f"This music is already in the library ({existing.filename or 'unnamed'})."
+        )
+    key = f"assets/{music.sha256[:2]}/{music.sha256}.{music.ext}"
+    storage().put(key, music.data)
+    a = Asset(
+        kind="music",
+        path=key,
+        thumb_path=None,
+        mime=music.mime,
+        duration_ms=music.duration_ms,
+        bytes=len(music.data),
+        sha256=music.sha256,
+        filename=(filename or "")[:255],
+        origin=Origin(meta.origin),
+        licence=meta.licence.strip() or ("Own work" if meta.origin == "own" else ""),
+        source_url=str(meta.source_url) if meta.source_url else None,
+        credit=meta.credit.strip(),
+        tags=_tags(meta.tags),
+        description=meta.description.strip(),
+        safety_status=AssetSafety.review,
+        safety_reason="Music isn't checked by AI: an Owner or Reviewer listens to it and clears it.",
+        uploaded_by=actor.id,
+    )
+    db.add(a)
+    db.flush()
+    record(
+        db,
+        "asset.uploaded",
+        actor=actor,
+        subject_type="asset",
+        subject_id=a.id,
+        data={
+            "file": a.filename,
+            "origin": a.origin.value,
+            "kind": "music",
+            "seconds": music.duration_ms // 1000,
+        },
+    )
+    return a
+
+
 def screen(db: Session, asset_id: uuid.UUID) -> str:
     """The safety screen job: classify the image, and keep the AI's description and tags as a start
     (the uploader's own words win)."""
     a = db.get(Asset, asset_id, populate_existing=True)
-    if a is None or a.safety_status != AssetSafety.pending:
+    if a is None or a.safety_status != AssetSafety.pending or a.kind != "image":
         return "skipped"
     try:
         image = llm.Image("image/jpeg", images.for_screen(storage().get(a.path)))
@@ -332,6 +416,8 @@ def clear_review(db: Session, *, actor: User, asset_id: uuid.UUID, note: str) ->
 
 def rescreen(db: Session, *, actor: User, asset_id: uuid.UUID) -> Asset:
     a = asset_for(db, asset_id)
+    if a.kind != "image":
+        raise AppError(409, "not_screened", "Music isn't checked by AI; an Owner or Reviewer clears it.")
     if a.safety_status not in (AssetSafety.review, AssetSafety.pending):
         raise AppError(409, "not_in_review", "Only an image waiting for review can be checked again.")
     a.safety_status, a.safety_reason = AssetSafety.pending, None
@@ -451,6 +537,8 @@ def assign(
         raise AppError(409, "not_editable", why or "Pictures are chosen once the script is approved.")
     _picture_scene(v, scene_index)
     a = asset_for(db, body.asset_id)
+    if a.kind != "image":
+        raise AppError(422, "not_image", "Only a picture can be used for a scene.")
     if (problem := why_unusable(a)) is not None:
         raise AppError(409, "asset_unusable", problem)
     row = db.scalar(
@@ -515,7 +603,11 @@ def _words(text: str) -> set[str]:
 def _candidates(db: Session, item: ContentItem, scenes: list[dict[str, Any]]) -> list[Asset]:
     """Up to MAX_CANDIDATES usable images: the prompt's own first, then the best word overlap with the
     scenes, then the newest."""
-    pool = [a for a in db.scalars(select(Asset).where(Asset.removed_at.is_(None))) if usable(a)]
+    pool = [
+        a
+        for a in db.scalars(select(Asset).where(Asset.removed_at.is_(None), Asset.kind == "image"))
+        if usable(a)
+    ]
     own = set(prompt_asset_ids(db, item))
     want = set().union(*(_words(s["narration"] + " " + _hint(s)) for s in scenes))
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import datetime
 from typing import Annotated, Literal
@@ -92,6 +93,14 @@ class ChannelProfile(Strict):
     @classmethod
     def _banned(cls, v: list[str]) -> list[str]:
         return _clean_list(v, label="banned topic", max_len=120)
+
+    @field_validator("voice_id")
+    @classmethod
+    def _voice(cls, v: str) -> str:
+        v = v.strip()
+        if v and not re.fullmatch(r"(kokoro|elevenlabs):[A-Za-z0-9_-]{2,64}", v):
+            raise ValueError("pick a voice from the list (form: kokoro:af_heart)")
+        return v
 
     @field_validator("pronunciations")
     @classmethod

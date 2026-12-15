@@ -53,6 +53,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
         with: { version: "${{ env.UV_VERSION }}" }
+      # FFmpeg: the voice and music tests (F8) run the real program on generated audio
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       # includes alembic upgrade on an empty database and a downgrade/upgrade round trip (tests/test_migrations.py)
       - run: cd apps/api && uv sync --frozen && uv run pytest
 

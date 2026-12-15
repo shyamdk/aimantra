@@ -4,6 +4,20 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+### Added
+- F8 voice and audio: a Voice tab on each video. Once the script is approved, make the voice-over with the
+  channel's voice (free local Kokoro voice by default, or ElevenLabs when a key is set). Each scene is spoken
+  separately with the pronunciation list applied, every word is timed for the captions, and the track is
+  evened out to −14 LUFS. Listen with a caption preview, redo one scene without redoing the rest, and lay a
+  music bed under it that dips while someone speaks.
+- Music in the asset library: upload MP3, WAV, M4A, FLAC or OGG with where it came from; an Owner or Reviewer
+  listens and clears it before it's used.
+- Settings → Channel: pick the voice from the installed voices.
+- `make voice-models` downloads the free voice (about 330 MB, once; `STUDIO=1` for studio).
+
+### Changed
+- The API and worker image now includes FFmpeg.
+
 ## [0.8.0] - 2026-12-15
 
 ### Added

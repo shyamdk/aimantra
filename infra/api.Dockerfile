@@ -3,6 +3,10 @@ FROM ghcr.io/astral-sh/uv:0.11.2 AS uv
 FROM python:3.12.13-slim-bookworm
 COPY --from=uv /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never PYTHONUNBUFFERED=1
+# FFmpeg: loudness, joining and music for the voice-over (F8). The Kokoro model files are not in the
+# image: `make voice-models STUDIO=1` puts them in the media folder (/media/models/kokoro).
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
 RUN useradd --create-home --uid 10001 app && mkdir -p /media && chown app /media
 WORKDIR /app
 COPY apps/api/pyproject.toml apps/api/uv.lock ./
