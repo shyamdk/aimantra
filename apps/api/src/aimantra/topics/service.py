@@ -258,7 +258,7 @@ def _check_images(db: Session, asset_ids: list[uuid.UUID]) -> None:
 
     for aid in asset_ids:
         a = db.get(Asset, aid)
-        if a is None or a.removed_at is not None:
+        if a is None or a.removed_at is not None or a.kind != "image":
             raise AppError(422, "unknown_image", "One of the attached images isn't in the library.")
         if a.safety_status == AssetSafety.blocked:
             name = a.filename or "an attached image"

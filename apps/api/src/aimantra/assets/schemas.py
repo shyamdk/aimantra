@@ -26,6 +26,7 @@ class AssetOut(BaseModel):
     mime: str
     width: int | None
     height: int | None
+    duration_ms: int | None = None
     bytes: int
     filename: str
     origin: OriginName

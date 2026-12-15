@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import uuid
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, File, Form, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, ValidationError
 
-from aimantra.assets import images, service
+from aimantra.assets import audio_files, images, service
 from aimantra.assets.schemas import AssetMetaIn, AssetOut, SceneAssetIn, SuggestResult, VisualsOut
 from aimantra.core import queue
 from aimantra.core.errors import AppError
@@ -39,9 +39,15 @@ def queue_screen(asset_id: uuid.UUID) -> bool:
 
 @router.get("/assets")
 def library(
-    db: DB, cur: Viewer, q: str = "", tag: str = "", usable: bool = False, removed: bool = False
+    db: DB,
+    cur: Viewer,
+    q: str = "",
+    tag: str = "",
+    usable: bool = False,
+    removed: bool = False,
+    kind: Literal["", "image", "music"] = "",
 ) -> list[AssetOut]:
-    return service.library(db, q=q, tag=tag, usable_only=usable, removed=removed)
+    return service.library(db, q=q, tag=tag, usable_only=usable, removed=removed, kind=kind)
 
 
 @router.post("/assets", status_code=201)
@@ -68,10 +74,11 @@ async def upload(
     except ValidationError as e:
         field = str(e.errors()[0]["loc"][0]) if e.errors() else "file"
         raise AppError(422, "invalid", f"Check the {field.replace('_', ' ')}.") from None
-    raw = await file.read(images.MAX_BYTES + 1)
+    raw = await file.read(max(images.MAX_BYTES, audio_files.MAX_BYTES) + 1)
     a = service.upload(db, actor=cur.user, raw=raw, filename=file.filename or "", meta=meta)
     db.commit()
-    queue_screen(a.id)
+    if a.kind == "image":
+        queue_screen(a.id)
     return service.out(db, a)
 
 
