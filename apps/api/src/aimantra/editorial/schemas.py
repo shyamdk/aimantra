@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -123,6 +123,16 @@ class NotificationOut(BaseModel):
     read_at: datetime | None
 
 
+class Progress(BaseModel):
+    """Where the video is and whose move it is (see editorial.progress)."""
+
+    step: int  # index into steps
+    steps: list[str]
+    who: Literal["studio", "you", "others", "problem"]
+    text: str
+    busy: bool  # studio is working on it: the board refreshes itself
+
+
 class BoardCard(BaseModel):
     id: uuid.UUID
     working_title: str
@@ -135,6 +145,7 @@ class BoardCard(BaseModel):
     latest_version: int | None
     flags: int
     open_comments: int
+    progress: Progress
 
 
 class ScriptState(BaseModel):

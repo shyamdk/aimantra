@@ -125,7 +125,24 @@ export type BoardCard = {
   latest_version: number | null;
   flags: number;
   open_comments: number;
+  progress: Progress;
 };
+/** Where a video is and whose move it is; worked out by the API for the person looking. */
+export type Progress = {
+  step: number;
+  steps: string[];
+  who: "studio" | "you" | "others" | "problem";
+  text: string;
+  busy: boolean;
+};
+export const PROGRESS_STYLE: Record<Progress["who"], { icon: string; className: string; label: string }> = {
+  studio: { icon: "⏳", className: "bg-sky-50 text-sky-900", label: "Studio is working" },
+  you: { icon: "👉", className: "bg-emerald-50 text-emerald-900", label: "Your turn" },
+  others: { icon: "…", className: "bg-zinc-100 text-zinc-700", label: "Waiting for someone else" },
+  problem: { icon: "⚠", className: "bg-amber-100 text-amber-900", label: "Needs attention" },
+};
+/** How often the board checks again while studio is working on something. */
+export const BOARD_POLL_MS = 4000;
 export type Member = { id: string; name: string; email: string; role: string };
 export type Notice = {
   id: string;
