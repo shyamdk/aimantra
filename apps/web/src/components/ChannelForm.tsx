@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 
 import { useSession } from "@/components/SessionProvider";
+import { type Voice, voiceLabel } from "@/lib/audio";
 import { COLOUR_KEYS, linesToList, toUpdate, type Channel, type ChannelOptions, type Option } from "@/lib/channel";
 import { formatWhen } from "@/lib/format";
 import { api, ApiError } from "@/lib/session";
@@ -64,6 +65,7 @@ export function ChannelForm() {
   const editable = can("channel.manage");
   const [channel, setChannel] = useState<Channel | null>(null);
   const [options, setOptions] = useState<ChannelOptions | null>(null);
+  const [voices, setVoices] = useState<Voice[]>([]);
   const [pillars, setPillars] = useState("");
   const [banned, setBanned] = useState("");
   const [errors, setErrors] = useState<Errors>({});
@@ -86,6 +88,9 @@ export function ChannelForm() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- loading the profile once on mount
     load().catch((e: Error) => setMessage({ kind: "error", text: e.message }));
+    api<Voice[]>("/api/voices")
+      .then(setVoices)
+      .catch(() => undefined); // without the list the voice is typed in
   }, [load]);
 
   if (!channel || !options) {
@@ -211,10 +216,29 @@ export function ChannelForm() {
           </Field>
           <Field
             label="Voice"
-            hint="Chosen in F8 (voice provider); a voice name or ID for now."
+            hint="Used for new voice-overs; earlier ones keep their voice. Kokoro voices are free; ElevenLabs is paid per character."
             error={err("voice_id")}
           >
-            <input className={input} value={c.voice_id} onChange={(e) => set({ voice_id: e.target.value })} />
+            {voices.length ? (
+              <select className={input} value={c.voice_id} onChange={(e) => set({ voice_id: e.target.value })}>
+                <option value="">Default (Kokoro af_heart, free)</option>
+                {c.voice_id && !voices.some((v) => v.id === c.voice_id) ? (
+                  <option value={c.voice_id}>{c.voice_id}</option>
+                ) : null}
+                {voices.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {voiceLabel(v)}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                className={input}
+                value={c.voice_id}
+                placeholder="kokoro:af_heart"
+                onChange={(e) => set({ voice_id: e.target.value })}
+              />
+            )}
           </Field>
         </section>
 

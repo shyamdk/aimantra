@@ -76,7 +76,7 @@ function renderIt() {
 
 describe("Visuals", () => {
   it("waits for the approved script", async () => {
-    stub({ "GET /api/videos/item1/visuals": null, "GET /api/assets?usable=true": [] });
+    stub({ "GET /api/videos/item1/visuals": null, "GET /api/assets?usable=true&kind=image": [] });
     renderIt();
     expect(await screen.findByText(/once the script is approved/)).toBeTruthy();
   });
@@ -89,7 +89,7 @@ describe("Visuals", () => {
     };
     const calls = stub({
       "GET /api/videos/item1/visuals": visuals,
-      "GET /api/assets?usable=true": [pick],
+      "GET /api/assets?usable=true&kind=image": [pick],
       "POST /api/videos/item1/suggest-pictures": {
         considered: 1,
         cost_inr: 0.04,
@@ -117,7 +117,7 @@ describe("Visuals", () => {
         editable: false,
         why_not: "Pictures can be changed only while the video is in Production.",
       },
-      "GET /api/assets?usable=true": [],
+      "GET /api/assets?usable=true&kind=image": [],
     });
     renderIt();
     expect(await screen.findByText(/only while the video is in Production/)).toBeTruthy();

@@ -111,7 +111,9 @@ export function describeEvent(e: ActivityEvent): string {
     case "video.assigned":
       return d.to ? `assigned “${s("video")}” to ${s("to")}` : `unassigned “${s("video")}”`;
     case "asset.uploaded":
-      return `uploaded the image ${s("file") || "(unnamed)"} (${s("size")})`;
+      return d.kind === "music"
+        ? `uploaded the music ${s("file") || "(unnamed)"} (${s("seconds")} s)`
+        : `uploaded the image ${s("file") || "(unnamed)"} (${s("size")})`;
     case "asset.screened":
       return `the image safety check said ${s("decision")}: ${s("reason")}`;
     case "asset.updated":
@@ -130,6 +132,14 @@ export function describeEvent(e: ActivityEvent): string {
       return `took the picture off scene ${s("scene")} of “${s("video")}”`;
     case "scene.pictures_suggested":
       return `asked the AI which pictures fit “${s("video")}” (${s("suggested")} suggestions)`;
+    case "audio.requested":
+      return d.redo_scene
+        ? `asked for scene ${s("redo_scene")} of “${s("video")}” to be voiced again`
+        : `asked for a voice-over of “${s("video")}” (${s("voice")}${d.music ? ", with music" : ""})`;
+    case "audio.ready":
+      return `the voice-over of “${s("video")}” is ready (${s("seconds")} s, ${s("lufs")} LUFS, ₹${Number(d.cost_inr ?? 0).toFixed(2)})`;
+    case "audio.failed":
+      return `the voice-over of “${s("video")}” failed: ${s("error")}`;
     default:
       return e.action;
   }

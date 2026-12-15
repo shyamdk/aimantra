@@ -1,4 +1,5 @@
-/** The asset library (F7): types and small helpers shared by the Assets page and the Visuals tab. */
+/** The asset library (F7, music from F8): types and small helpers shared by the Assets page, the
+ * Pictures tab and the Voice tab. */
 
 import { apiUpload } from "@/lib/session";
 
@@ -10,6 +11,7 @@ export type Asset = {
   mime: string;
   width: number | null;
   height: number | null;
+  duration_ms?: number | null;
   bytes: number;
   filename: string;
   origin: Origin;
@@ -118,4 +120,11 @@ export async function uploadAsset(file: File, meta: Partial<AssetMeta> = {}): Pr
   if (meta.tags?.length) form.append("tags", meta.tags.join(","));
   if (meta.description) form.append("description", meta.description);
   return apiUpload<Asset>("/api/assets", form);
+}
+
+/** "2:05" for 125,000 ms. */
+export function durationLabel(ms: number | null | undefined): string {
+  if (ms == null) return "";
+  const s = Math.round(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }

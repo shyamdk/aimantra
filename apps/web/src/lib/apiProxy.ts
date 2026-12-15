@@ -4,7 +4,18 @@
  * in; this layer only copies requests and responses across faithfully.
  */
 
-const FORWARD = ["cookie", "content-type", "accept", "user-agent", "origin", "x-csrf-token", "x-request-id"];
+// range / if-range: audio players ask for parts of a file to seek (F8)
+const FORWARD = [
+  "cookie",
+  "content-type",
+  "accept",
+  "user-agent",
+  "origin",
+  "x-csrf-token",
+  "x-request-id",
+  "range",
+  "if-range",
+];
 const DROP_FROM_RESPONSE = new Set([
   "content-encoding",
   "content-length",
@@ -40,6 +51,9 @@ export function downstreamResponse(upstream: Response): Response {
     if (!DROP_FROM_RESPONSE.has(name.toLowerCase())) headers.set(name, value);
   });
   for (const cookie of upstream.headers.getSetCookie()) headers.append("set-cookie", cookie);
+  // an uncompressed body passes through unchanged, so its length still holds (Safari's audio needs it)
+  const length = upstream.headers.get("content-length");
+  if (length && !upstream.headers.get("content-encoding")) headers.set("content-length", length);
   headers.set("cache-control", "no-store");
   const body = upstream.status === 204 || upstream.status === 304 ? null : upstream.body;
   return new Response(body, { status: upstream.status, statusText: upstream.statusText, headers });
