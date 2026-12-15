@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { Research } from "@/components/Research";
 import { Script } from "@/components/Script";
 import { Visuals } from "@/components/Visuals";
 import { Voice } from "@/components/Voice";
 import { useSession } from "@/components/SessionProvider";
-import type { BoardCard, Member } from "@/lib/script";
+import { ProgressLine } from "@/components/Board";
+import { BOARD_POLL_MS, type BoardCard, type Member } from "@/lib/script";
 import { api } from "@/lib/session";
 
 const TABS = [
@@ -22,7 +23,7 @@ export function VideoPage({ id }: { id: string }) {
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("script");
   return (
     <div className="max-w-4xl space-y-4">
-      <Assignee id={id} />
+      <Header id={id} />
       <div role="tablist" aria-label="Video" className="flex gap-1 border-b border-zinc-200">
         {TABS.map((t) => (
           <button
@@ -50,57 +51,91 @@ export function VideoPage({ id }: { id: string }) {
   );
 }
 
-/** Who is working on this video. Changing it notifies the new assignee. */
-function Assignee({ id }: { id: string }) {
+/** The steps the video goes through, where it is now and what happens next, and who it's assigned to.
+ * Changing the assignee notifies them. */
+function Header({ id }: { id: string }) {
   const { can } = useSession();
   const [card, setCard] = useState<BoardCard | null>(null);
   const [team, setTeam] = useState<Member[]>([]);
   const [error, setError] = useState<string | null>(null);
   const edit = can("scripts.edit");
 
-  useEffect(() => {
+  const load = useCallback(() => {
     api<BoardCard[]>("/api/board")
       .then((cards) => setCard(cards.find((c) => c.id === id) ?? null))
       .catch(() => undefined);
+  }, [id]);
+
+  useEffect(() => {
+    load();
     if (edit)
       api<Member[]>("/api/team")
         .then(setTeam)
         .catch(() => undefined);
-  }, [id, edit]);
+  }, [load, edit]);
+
+  const busy = card?.progress.busy ?? false;
+  useEffect(() => {
+    if (!busy) return;
+    const t = setInterval(load, BOARD_POLL_MS);
+    return () => clearInterval(t);
+  }, [busy, load]);
 
   if (!card) return null;
+  const { step, steps } = card.progress;
   return (
-    <div className="flex items-center gap-2 text-sm">
-      {edit && team.length ? (
-        <label>
-          Assigned to{" "}
-          <select
-            value={card.assignee_id ?? ""}
-            onChange={(e) =>
-              api<BoardCard>(`/api/videos/${id}`, {
-                method: "PATCH",
-                body: { assignee_id: e.target.value || null },
-              })
-                .then((c) => {
-                  setCard(c);
-                  setError(null);
-                })
-                .catch((err: Error) => setError(err.message))
-            }
-            className="rounded border p-1"
+    <div className="space-y-2">
+      <ol aria-label="Steps" className="flex flex-wrap items-center gap-1 text-xs">
+        {steps.map((name, i) => (
+          <li
+            key={name}
+            aria-current={i === step ? "step" : undefined}
+            className={`rounded-full px-2 py-0.5 ${
+              i === step
+                ? "bg-zinc-900 text-white"
+                : i < step
+                  ? "bg-zinc-200 text-zinc-700"
+                  : "border border-zinc-200 text-zinc-400"
+            }`}
           >
-            <option value="">Nobody</option>
-            {team.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : (
-        <span>Assigned to {card.assignee_name ?? "nobody"}</span>
-      )}
-      {error ? <span className="text-red-700">{error}</span> : null}
+            {i < step ? "✓ " : ""}
+            {name}
+          </li>
+        ))}
+      </ol>
+      <ProgressLine progress={card.progress} />
+      <div className="flex items-center gap-2 text-sm">
+        {edit && team.length ? (
+          <label>
+            Assigned to{" "}
+            <select
+              value={card.assignee_id ?? ""}
+              onChange={(e) =>
+                api<BoardCard>(`/api/videos/${id}`, {
+                  method: "PATCH",
+                  body: { assignee_id: e.target.value || null },
+                })
+                  .then((c) => {
+                    setCard(c);
+                    setError(null);
+                  })
+                  .catch((err: Error) => setError(err.message))
+              }
+              className="rounded border p-1"
+            >
+              <option value="">Nobody</option>
+              {team.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <span>Assigned to {card.assignee_name ?? "nobody"}</span>
+        )}
+        {error ? <span className="text-red-700">{error}</span> : null}
+      </div>
     </div>
   );
 }

@@ -4,6 +4,13 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+### Changed
+- The board shows how each video moves on: every card has a line saying what studio is doing ("Researching…",
+  "Queued for research (2nd in line)", "Making the voice-over…") or whose move it is ("Your turn: read
+  script v1…", "Waiting for Rae to approve it", "Nobody else can approve it…"), worked out for the person
+  looking. The board refreshes itself while studio is working, and each video page shows its steps
+  (Research → Script → Review → Pictures and voice → Video → Publish) with the next move.
+
 ## [0.9.0] - 2026-12-15
 
 ### Added

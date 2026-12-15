@@ -47,7 +47,7 @@ def queue_draft(item_id: uuid.UUID) -> bool:
 
 @router.get("/board")
 def board(db: DB, cur: Viewer) -> list[BoardCard]:
-    return service.board(db)
+    return service.board(db, cur.user)
 
 
 @router.get("/catalog")
@@ -94,7 +94,7 @@ def rewrite_scene(item_id: uuid.UUID, body: SceneRewriteIn, db: DB, cur: Editor)
 def assign(item_id: uuid.UUID, body: AssignIn, db: DB, cur: Editor) -> BoardCard:
     service.assign(db, actor=cur.user, item_id=item_id, assignee_id=body.assignee_id)
     db.commit()
-    return next(c for c in service.board(db) if c.id == item_id)
+    return next(c for c in service.board(db, cur.user) if c.id == item_id)
 
 
 @router.get("/versions/{version_id}")

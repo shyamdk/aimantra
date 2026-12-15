@@ -753,7 +753,9 @@ def script_state(db: Session, item_id: uuid.UUID) -> ScriptState:
     )
 
 
-def board(db: Session) -> list[BoardCard]:
+def board(db: Session, viewer: User) -> list[BoardCard]:
+    from aimantra.editorial.progress import progress
+
     items = list(
         db.scalars(
             select(ContentItem)
@@ -783,6 +785,7 @@ def board(db: Session) -> list[BoardCard]:
                 latest_version=v.number if v else None,
                 flags=len(v.flags) if v else 0,
                 open_comments=open_comments or 0,
+                progress=progress(db, i, viewer, v),
             )
         )
     return out

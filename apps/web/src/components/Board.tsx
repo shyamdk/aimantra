@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { useSession } from "@/components/SessionProvider";
 import { formatWhen } from "@/lib/format";
-import { BOARD_COLUMNS, type BoardCard } from "@/lib/script";
+import { BOARD_COLUMNS, BOARD_POLL_MS, type BoardCard, PROGRESS_STYLE, type Progress } from "@/lib/script";
 import { api } from "@/lib/session";
 
 /** The shared board (F6): every video in its column, with its assignee, script version, flags and open
@@ -22,6 +22,18 @@ export function Board() {
       .catch((e: Error) => setError(e.message));
   }, []);
 
+  // While studio is researching, writing or making a voice-over, check again so cards move by themselves.
+  const busy = (cards ?? []).some((c) => c.progress.busy);
+  useEffect(() => {
+    if (!busy) return;
+    const t = setInterval(() => {
+      api<BoardCard[]>("/api/board")
+        .then(setCards)
+        .catch(() => undefined);
+    }, BOARD_POLL_MS);
+    return () => clearInterval(t);
+  }, [busy]);
+
   const shown = (cards ?? []).filter((c) => !mine || c.assignee_id === me);
 
   return (
@@ -32,7 +44,9 @@ export function Board() {
             Videos
           </h1>
           <p className="text-sm text-zinc-600">
-            Every video on one board. Research and the first script are written by themselves after Generate.
+            Every video on one board. Studio researches and writes the first script by itself; a person edits it,
+            someone else approves it, then you choose pictures and make the voice-over. Each card says what happens
+            next.
           </p>
         </div>
         <label className="flex items-center gap-1 text-sm">
@@ -67,6 +81,7 @@ export function Board() {
                       <Link href={`/videos/${c.id}`} className="font-medium hover:underline">
                         {c.working_title}
                       </Link>
+                      <ProgressLine progress={c.progress} />
                       <p className="mt-1 text-xs text-zinc-500">
                         {c.assignee_name ? `Assigned to ${c.assignee_name}` : "Unassigned"}
                         {c.latest_version ? ` · script v${c.latest_version}` : ""}
@@ -93,5 +108,16 @@ export function Board() {
         </div>
       ) : null}
     </section>
+  );
+}
+
+/** One line on a card: what studio is doing, or whose move it is. */
+export function ProgressLine({ progress }: { progress: Progress }) {
+  const style = PROGRESS_STYLE[progress.who];
+  return (
+    <p className={`mt-1 rounded px-1.5 py-1 text-xs ${style.className}`} aria-label={style.label}>
+      <span aria-hidden="true">{style.icon} </span>
+      {progress.text}
+    </p>
   );
 }
