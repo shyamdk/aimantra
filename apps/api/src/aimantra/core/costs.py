@@ -97,26 +97,38 @@ def record(
     subject_type: str | None = None,
     subject_id: object | None = None,
     job_id: str | None = None,
+    units: int | None = None,
+    unit_kind: str = "tokens",
+    usd_amount: Decimal | None = None,
 ) -> CostEntry:
+    """`units`/`unit_kind`/`usd_amount` are for calls not priced by tokens, e.g. a voice billed per
+    character (F8); LLM calls leave them out and are priced from config/llm.yaml."""
     fx = Decimal(str(get_settings().usd_inr_rate))
     usd = (
-        price_usd(
-            model,
-            input_tokens=input_tokens,
-            output_tokens=output_tokens,
-            cache_write=cache_write_tokens,
-            cache_read=cache_read_tokens,
+        usd_amount
+        if usd_amount is not None
+        else (
+            price_usd(
+                model,
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+                cache_write=cache_write_tokens,
+                cache_read=cache_read_tokens,
+            )
+            + Decimal(str(llm_config().get("web_search_usd_per_request", 0))) * web_searches
+            if provider == "claude"
+            else Decimal(0)
         )
-        + Decimal(str(llm_config().get("web_search_usd_per_request", 0))) * web_searches
-        if provider == "claude"
-        else Decimal(0)
     )
     entry = CostEntry(
         provider=provider,
         model=model,
         task=task,
         prompt_version=prompt_version,
-        units=input_tokens + output_tokens + cache_write_tokens + cache_read_tokens,
+        units=units
+        if units is not None
+        else input_tokens + output_tokens + cache_write_tokens + cache_read_tokens,
+        unit_kind=unit_kind,
         input_tokens=input_tokens,
         output_tokens=output_tokens,
         cache_write_tokens=cache_write_tokens,
