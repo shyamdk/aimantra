@@ -4,6 +4,8 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-15
+
 ### Added
 - F8 voice and audio: a Voice tab on each video. Once the script is approved, make the voice-over with the
   channel's voice (free local Kokoro voice by default, or ElevenLabs when a key is set). Each scene is spoken
