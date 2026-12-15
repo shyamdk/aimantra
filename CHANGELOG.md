@@ -4,6 +4,8 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-15
+
 ### Changed
 - The board shows how each video moves on: every card has a line saying what studio is doing ("Researching…",
   "Queued for research (2nd in line)", "Making the voice-over…") or whose move it is ("Your turn: read
