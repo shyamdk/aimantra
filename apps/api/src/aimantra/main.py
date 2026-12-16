@@ -22,6 +22,7 @@ from aimantra.core.logging import configure_logging, get_logger
 from aimantra.editorial.routes import router as editorial_router
 from aimantra.identity.routes import router as identity_router
 from aimantra.identity.service import IdentityError
+from aimantra.render.routes import router as render_router
 from aimantra.research.routes import router as research_router
 from aimantra.topics.routes import router as topics_router
 from aimantra.trends.routes import router as trends_router
@@ -39,6 +40,7 @@ ROUTERS = (
     editorial_router,
     assets_router,
     audio_router,
+    render_router,
 )
 
 
