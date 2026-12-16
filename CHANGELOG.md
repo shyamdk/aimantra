@@ -4,6 +4,8 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-16
+
 ### Changed
 - Scripts are written and measured at 2.0 words a second (about 120 words for a minute), the pace of the
   default voice, so a 60-second script now makes a voice-over of about 60 seconds instead of about 79
