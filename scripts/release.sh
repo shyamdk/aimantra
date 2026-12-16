@@ -73,4 +73,4 @@ say "7/8 smoke test"
 trap - ERR
 say "8/8 push the release commit and tag"
 git push -q origin main "v$VERSION"
-say "v$VERSION is live in studio: web http://127.0.0.1:3100  api http://127.0.0.1:8100"
+say "v$VERSION is live in studio: web http://localhost:3100  api http://127.0.0.1:8100"

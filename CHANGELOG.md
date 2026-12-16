@@ -4,6 +4,22 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+### Added
+- F9 video render: a Video tab on each video. Once the script is approved, every picture scene has its
+  picture and the voice-over is ready, anyone on the team can render the 1080 × 1920 video: stick-figure
+  scenes (15 poses, 7 faces, 50 props, 10 backgrounds), the chosen pictures with their framing and motion,
+  animated text (burst, big number, list, quote, versus), captions in the channel's style timed to the
+  voice, the hook, a progress bar, the watermark and an end card (D35). Renders take about 15 seconds a
+  minute of video on the studio Mac and run one at a time; the board shows the queue. Each render is
+  checked for size, frame rate, length, format, sound, loudness, silences, black frames, file size and
+  text inside the apps' safe area, with a reason for every failure shown next to the video. Rendering the
+  same inputs again reuses the finished video; a failed render leaves nothing behind and can be retried.
+  The video stays in Production: approving it comes with F10.
+
+### Fixed
+- The release message now gives studio's sign-in address as http://localhost:3100 (127.0.0.1 is refused
+  by sign-in). CI stops a stuck FFmpeg install after 10 minutes instead of hanging.
+
 ## [0.10.0] - 2026-12-16
 
 ### Added
