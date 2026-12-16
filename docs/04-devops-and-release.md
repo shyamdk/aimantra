@@ -107,6 +107,8 @@ No secret is needed for CI except, later, an optional key for live evals that ru
 | `make login-link EMAIL=… [STUDIO=1]` | Emergency: print a one-time sign-in link, valid 15 minutes (host laptop only; logged) |
 | `make tunnel-up` / `tunnel-down` / `tunnel-status` / `tunnel-logs` | The Cloudflare Tunnel (§1.1) |
 | `make voice-models [STUDIO=1]` | Download the free Kokoro voice (about 330 MB, once) into the dev or studio media folder; run before the first voice-over (F8) |
+| `make image-models` | Download the free picture model, FLUX.2 [klein] 4B at a pinned revision (about 9 GB, once, into the Hugging Face cache) (F7, D34) |
+| `make image-server` | Run the local picture service on `127.0.0.1:8189` for dev and studio; keep it running while pictures are made (Ctrl-C stops it). It unloads Ollama's model before loading its own (D34) |
 
 ## 6. Backups
 
