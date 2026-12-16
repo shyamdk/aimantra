@@ -4,6 +4,14 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+### Changed
+- Scripts are written and measured at 2.0 words a second (about 120 words for a minute), the pace of the
+  default voice, so a 60-second script now makes a voice-over of about 60 seconds instead of about 79
+  (D33). Scripts drafted earlier show a "too long" warning until shortened.
+- The AI draft now spells out anything unusual in each scene's picture description ("completely white
+  fur, no black patches" rather than "a white panda"), because people searching and image models both
+  fall back on the usual look (`script_draft/v2`).
+
 ## [0.9.1] - 2026-12-15
 
 ### Changed

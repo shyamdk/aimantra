@@ -172,7 +172,7 @@ def storyboard(system: str, user: str) -> BaseModel:
     from aimantra.editorial import storyboard as sb
 
     refs = re.findall(r"^(c\d+) ", _between("claims", user), re.MULTILINE)
-    words = "word " * 20  # about 25 words a scene: 6 scenes ≈ 60 s at 2.5 words a second
+    words = "word " * 15  # about 20 words a scene: 6 scenes ≈ 60 s at 2.0 words a second
     scenes = [
         _scene(0, f"The mission launched in December. {words}", refs[:1]),
         _scene(1, f"It carries twelve instruments. {words}", refs[1:2], "kinetic_text"),

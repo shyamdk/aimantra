@@ -203,10 +203,10 @@ export function visualFor(style: Style, current: Visual, catalog: Pick<Catalog, 
     : { ...blank, kind: "text_burst", emphasis: current.emphasis };
 }
 
-/** Narration length as the API estimates it (2.5 words a second). */
+/** Narration length as the API estimates it (2.0 words a second, D33). */
 export function estimateSeconds(sb: Storyboard): number {
   const words = sb.scenes.reduce((n, s) => n + s.narration.split(/\s+/).filter(Boolean).length, 0);
-  return Math.round((words / 2.5) * 10) / 10;
+  return Math.round((words / 2.0) * 10) / 10;
 }
 
 /** A list typed as "a, b, c". */

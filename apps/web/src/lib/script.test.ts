@@ -27,9 +27,9 @@ describe("script helpers", () => {
     expect(back.characters).toHaveLength(1);
   });
 
-  it("estimates narration at 2.5 words a second", () => {
+  it("estimates narration at 2.0 words a second", () => {
     const sb = { scenes: [{ narration: "one two three four five" }, { narration: " six  seven eight nine ten " }] };
-    expect(estimateSeconds(sb as unknown as Storyboard)).toBe(4);
+    expect(estimateSeconds(sb as unknown as Storyboard)).toBe(5);
   });
 
   it("reads lists and describes changed fields", () => {
