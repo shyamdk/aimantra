@@ -4,6 +4,8 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-16
+
 ### Added
 - Make picture (F7, D34): an illustrated scene can be drawn by a free picture model, FLUX.2 [klein] 4B, running
   on the studio Mac itself (`make image-models` once, then `make image-server`). Each picture takes about
