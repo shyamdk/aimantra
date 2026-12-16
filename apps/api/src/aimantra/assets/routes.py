@@ -29,6 +29,14 @@ class ClearIn(BaseModel):
     note: str = Field(..., max_length=500)
 
 
+def queue_picture(request_id: uuid.UUID) -> bool:
+    """Queue Make picture (after the commit)."""
+    from aimantra.assets import jobs
+
+    queue.job_app()
+    return jobs.queue_picture(request_id)
+
+
 def queue_screen(asset_id: uuid.UUID) -> bool:
     """Queue the image screen (after the commit). The jobs module is imported late: see core.queue."""
     from aimantra.assets import jobs
@@ -171,3 +179,13 @@ def suggest(item_id: uuid.UUID, db: DB, cur: Editor) -> SuggestResult:
     result = service.suggest(db, actor=cur.user, item_id=item_id)
     db.commit()
     return result
+
+
+@router.post("/videos/{item_id}/scenes/{scene_index}/make-picture", status_code=202)
+def make_picture(item_id: uuid.UUID, scene_index: int, db: DB, cur: Editor) -> VisualsOut | None:
+    from aimantra.assets import pictures
+
+    req = pictures.request(db, actor=cur.user, item_id=item_id, scene_index=scene_index)
+    db.commit()
+    queue_picture(req.id)
+    return service.visuals(db, item_id)

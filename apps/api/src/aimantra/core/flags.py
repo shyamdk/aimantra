@@ -19,7 +19,12 @@ from aimantra.identity.permissions import Permission
 from aimantra.identity.service import Current, record
 
 # key -> what turning it on does. Later features add their flags here.
-REGISTRY: dict[str, str] = {}
+REGISTRY: dict[str, str] = {
+    "picture_generation": (
+        "Make picture: draw a scene's illustration with the free local picture model (F7, D34). Needs the "
+        "picture service running on the studio Mac (make image-server)."
+    ),
+}
 
 
 class FeatureFlag(Timestamped, Base):

@@ -1,4 +1,4 @@
-"""Tables for the asset library (docs/03 §5, F7): assets and scene_assets.
+"""Tables for the asset library (docs/03 §5, F7): assets, scene_assets and picture_requests.
 
 An asset's file never changes once stored (its sha256 is its identity); its provenance, tags and
 description can be edited, and every edit is audited. Assets are never deleted while a version uses
@@ -10,7 +10,7 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import JSON, DateTime, Enum, ForeignKey, Integer, String, Text, UniqueConstraint, Uuid
+from sqlalchemy import JSON, DateTime, Enum, Float, ForeignKey, Integer, String, Text, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from aimantra.core.db import Base, Timestamped
@@ -79,3 +79,37 @@ class SceneAsset(Timestamped, Base):
     # {"x": 0..1, "y": 0..1} focus point and zoom 1..3: the renderer crops 9:16 around the focus
     crop: Mapped[dict[str, float]] = mapped_column(JSON, nullable=False)
     assigned_by: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"), nullable=False)
+
+
+class PictureStatus(enum.StrEnum):
+    queued = "queued"
+    working = "working"
+    ready = "ready"
+    failed = "failed"
+
+
+class PictureRequest(Timestamped, Base):
+    """One "Make picture" for one scene of an approved script version (F7, D34). The picture it makes
+    goes into the library as a generated asset; using it on the scene is a separate, human step."""
+
+    __tablename__ = "picture_requests"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    item_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("content_items.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    version_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("content_versions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    scene_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[PictureStatus] = mapped_column(
+        _enum(PictureStatus, "picture_status"), nullable=False, default=PictureStatus.queued
+    )
+    prompt: Mapped[str] = mapped_column(Text, nullable=False)  # exactly what the model was given
+    seed: Mapped[int] = mapped_column(Integer, nullable=False)
+    model: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+    seconds: Mapped[float | None] = mapped_column(Float)
+    asset_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("assets.id"))
+    error: Mapped[str | None] = mapped_column(Text)
+    requested_by: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id"), nullable=False)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

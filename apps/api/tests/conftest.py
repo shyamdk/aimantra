@@ -17,6 +17,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from fake_google import FakeGoogle
+from fake_image import FakeImage
 from fake_llm import FakeLLM
 from fake_tts import FakeTTS
 
@@ -65,7 +66,8 @@ def test_database(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
 
 IDENTITY_TABLES = "audit_events, sessions, login_links, invites, users"
 CONTENT_TABLES = (
-    "audio_tracks, scene_assets, assets, notifications, comments, approvals, content_versions, "
+    "picture_requests, audio_tracks, scene_assets, assets, notifications, comments, approvals, "
+    "content_versions, "
     "claim_sources, claims, pack_articles, "
     "research_packs, cost_entries, safety_checks, content_items, "
     "story_scores, story_items, stories, topic_prompts, "
@@ -118,6 +120,17 @@ def voice() -> Iterator[dict[str, FakeTTS]]:
     tts.set_providers(dict(fakes))
     yield fakes
     tts.set_providers(None)
+
+
+@pytest.fixture(autouse=True)
+def picture() -> Iterator[FakeImage]:
+    """Every test gets a fake picture model (F7, D34)."""
+    from aimantra.providers import image
+
+    fake = FakeImage()
+    image.set_provider(fake)
+    yield fake
+    image.set_provider(None)
 
 
 @pytest.fixture

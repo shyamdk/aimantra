@@ -49,6 +49,10 @@ class Settings(BaseSettings):
     elevenlabs_api_key: SecretStr = SecretStr("")
     voice_models_dir_override: Path | None = Field(default=None, alias="VOICE_MODELS_DIR")
 
+    # pictures (F7, D34): the local picture service on the host (scripts/image_server.py, `make
+    # image-server`); studio's containers reach it at host.docker.internal
+    image_server_url: str = "http://127.0.0.1:8189"
+
     @field_validator("public_origins")
     @classmethod
     def _origins(cls, v: str) -> str:

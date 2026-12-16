@@ -180,7 +180,7 @@ def test_options_list_the_choices_with_labels(owner: TestClient) -> None:
 @pytest.fixture
 def a_flag(db: Session, monkeypatch: pytest.MonkeyPatch) -> str:
     monkeypatch.setitem(flags.REGISTRY, "test.new_screen", "Shows the new screen")
-    assert flags.sync(db) == 1
+    assert flags.sync(db) >= 1  # the test flag (the declared ones may be there already)
     db.commit()
     return "test.new_screen"
 
@@ -190,7 +190,8 @@ def test_flags_start_off_and_the_owner_toggles_them(
 ) -> None:
     assert flags.is_enabled(db, a_flag) is False
     listed = owner.get("/api/feature-flags").json()
-    assert listed == [{"key": a_flag, "description": "Shows the new screen", "enabled": False, "notes": ""}]
+    assert {"key": a_flag, "description": "Shows the new screen", "enabled": False, "notes": ""} in listed
+    assert not any(f["enabled"] for f in listed)
     r = owner.patch(f"/api/feature-flags/{a_flag}", json={"enabled": True, "notes": "trying it"})
     assert r.json()["enabled"] is True and r.json()["notes"] == "trying it"
     db.expire_all()

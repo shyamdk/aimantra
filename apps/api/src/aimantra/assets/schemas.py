@@ -58,6 +58,24 @@ class SceneAssetIn(BaseModel):
     crop: Crop = Field(default_factory=Crop)
 
 
+class PictureOut(BaseModel):
+    """One "Make picture" attempt (D34)."""
+
+    id: uuid.UUID
+    status: Literal["queued", "working", "ready", "failed"]
+    error: str | None
+    seconds: float | None
+    created_at: datetime
+    requested_by_name: str
+    asset: AssetOut | None
+
+
+class MakeInfo(BaseModel):
+    enabled: bool  # the picture_generation feature flag
+    problem: str | None  # why pictures can't be made right now (the service isn't running, …)
+    style: str  # the channel's illustrated style added to every prompt
+
+
 class SceneVisual(BaseModel):
     scene_index: int
     style: str
@@ -66,6 +84,8 @@ class SceneVisual(BaseModel):
     needs_picture: bool
     asset: AssetOut | None
     crop: Crop | None
+    can_make: bool = False  # an illustration scene: "Make picture" applies
+    made: list[PictureOut] = Field(default_factory=list)  # newest first
 
 
 class VisualsOut(BaseModel):
@@ -75,6 +95,7 @@ class VisualsOut(BaseModel):
     why_not: str | None
     scenes: list[SceneVisual]
     prompt_asset_ids: list[uuid.UUID]  # images attached to the prompt that started this video
+    make: MakeInfo | None = None
 
 
 class Suggestion(BaseModel):

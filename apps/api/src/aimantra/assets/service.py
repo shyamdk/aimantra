@@ -493,6 +493,9 @@ def visuals(db: Session, item_id: uuid.UUID) -> VisualsOut | None:
         a.id: a for a in db.scalars(select(Asset).where(Asset.id.in_([r.asset_id for r in rows.values()])))
     }
     asset_outs = {o.id: o for o in outs(db, list(assets.values()))}
+    from aimantra.assets import pictures
+
+    made = pictures.made_for(db, v.id)
     scenes = []
     for s in v.payload["scenes"]:
         r = rows.get(s["index"])
@@ -505,6 +508,8 @@ def visuals(db: Session, item_id: uuid.UUID) -> VisualsOut | None:
                 needs_picture=s["visual"]["kind"] in PICTURE_KINDS,
                 asset=asset_outs.get(r.asset_id) if r else None,
                 crop=Crop(**r.crop) if r else None,
+                can_make=s["visual"]["kind"] == "illustration",
+                made=made.get(s["index"], []),
             )
         )
     return VisualsOut(
@@ -514,6 +519,7 @@ def visuals(db: Session, item_id: uuid.UUID) -> VisualsOut | None:
         why_not=why,
         scenes=scenes,
         prompt_asset_ids=prompt_asset_ids(db, item),
+        make=pictures.make_info(db),
     )
 
 

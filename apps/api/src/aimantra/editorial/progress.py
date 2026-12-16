@@ -122,6 +122,10 @@ def _production(db: Session, item: ContentItem, v: ContentVersion, viewer: User)
     )
     if track is not None and track.status in ("queued", "working"):
         return _p(item, "studio", "Making the voice-over…", busy=True)
+    from aimantra.assets import pictures as making
+
+    if n := making.running(db, v.id):
+        return _p(item, "studio", f"Making {n} picture{'s' if n != 1 else ''}…", busy=True)
     pictures = f"choose pictures for {missing} scene{'s' if missing != 1 else ''}" if missing else ""
     if track is not None and track.status == "failed":
         return _p(item, "problem", "The voice-over failed. Open the Voice tab to see why and try again.")
