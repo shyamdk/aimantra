@@ -17,7 +17,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
 CATALOG_PATH = Path(__file__).resolve().parents[3] / "config" / "renderer_catalog.json"
-WORDS_PER_SECOND = 2.5  # narration pace used for the length estimate
+WORDS_PER_SECOND = 2.0  # narration pace used for the length estimate: the default Kokoro voice (D33)
 LENGTH_TOLERANCE = 0.10  # ±10 % of the target, as the render check (docs/03 §9.4)
 MAX_SCENES = 20
 

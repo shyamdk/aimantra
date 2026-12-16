@@ -127,7 +127,7 @@ def grade_scripts(rec: dict[str, Any]) -> tuple[list[str], dict[str, Any]]:
             continue
         refs = {c["ref"] for c in case["claims"]}
         words = sum(len(s["narration"].split()) for s in out["scenes"])
-        secs, target = words / 2.5, case["target_seconds"]
+        secs, target = words / 2.0, case["target_seconds"]  # the API's WORDS_PER_SECOND
         if abs(secs - target) > target * 0.10:
             hard.append(f"{cid}: about {secs:.0f} s of narration for {target} s")
         for s in out["scenes"]:
