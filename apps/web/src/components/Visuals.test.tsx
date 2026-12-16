@@ -21,6 +21,8 @@ function scene(p: Partial<SceneVisual>): SceneVisual {
     needs_picture: false,
     asset: null,
     crop: null,
+    can_make: false,
+    made: [],
     ...p,
   };
 }
@@ -122,5 +124,70 @@ describe("Visuals", () => {
     renderIt();
     expect(await screen.findByText(/only while the video is in Production/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Suggest pictures" })).toBeNull();
+  });
+
+  it("makes a picture for an illustrated scene and offers it once it is checked", async () => {
+    const drawn = { ...asset, id: "g1", origin: "generated" as const, usable: true, description: "A white panda" };
+    const ill = scene({
+      scene_index: 3,
+      style: "illustrated",
+      narration: "This panda is completely white.",
+      hint: "a giant panda with completely white fur",
+      needs_picture: true,
+      can_make: true,
+    });
+    const make = { enabled: true, problem: null, style: "flat storybook illustration" };
+    const before = { ...visuals, scenes: [ill], make };
+    const after = {
+      ...before,
+      scenes: [
+        {
+          ...ill,
+          made: [
+            {
+              id: "p1",
+              status: "ready" as const,
+              error: null,
+              seconds: 27,
+              created_at: "2026-12-16T05:00:00Z",
+              requested_by_name: "E",
+              asset: drawn,
+            },
+          ],
+        },
+      ],
+    };
+    const calls = stub({
+      "GET /api/videos/item1/visuals": before,
+      "GET /api/assets?usable=true&kind=image": [],
+      "POST /api/videos/item1/scenes/3/make-picture": after,
+      "PUT /api/videos/item1/scenes/3/picture": after,
+    });
+    renderIt();
+    expect(await screen.findByText(/flat storybook illustration/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Make picture" }));
+    expect(await screen.findByText("Shows: A white panda")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Make another" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Use this" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
+    expect(calls.find((c) => c.method === "PUT")?.body).toEqual({
+      asset_id: "g1",
+      crop: { x: 0.5, y: 0.5, zoom: 1 },
+    });
+  });
+
+  it("says why pictures can't be made and offers no button", async () => {
+    const ill = scene({ scene_index: 3, style: "illustrated", hint: "a panda", needs_picture: true, can_make: true });
+    stub({
+      "GET /api/videos/item1/visuals": {
+        ...visuals,
+        scenes: [ill],
+        make: { enabled: true, problem: "The picture service isn't running.", style: "s" },
+      },
+      "GET /api/assets?usable=true&kind=image": [],
+    });
+    renderIt();
+    expect(await screen.findByText("The picture service isn't running.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Make picture" })).toBeNull();
   });
 });

@@ -51,7 +51,36 @@ export type SceneVisual = {
   needs_picture: boolean;
   asset: Asset | null;
   crop: Crop | null;
+  can_make: boolean; // an illustrated scene: "Make picture" applies
+  made: Picture[]; // newest first
 };
+
+/** One "Make picture" attempt (D34). */
+export type Picture = {
+  id: string;
+  status: "queued" | "working" | "ready" | "failed";
+  error: string | null;
+  seconds: number | null;
+  created_at: string;
+  requested_by_name: string;
+  asset: Asset | null;
+};
+
+export type MakeInfo = { enabled: boolean; problem: string | null; style: string };
+
+export const PICTURE_STATUS: Record<Picture["status"], string> = {
+  queued: "Waiting its turn…",
+  working: "Drawing… (about 30 seconds)",
+  ready: "Ready",
+  failed: "Failed",
+};
+
+/** Something on the Pictures tab is still being drawn or checked, so it should look again soon. */
+export function picturesBusy(v: Visuals): boolean {
+  return v.scenes.some((s) =>
+    (s.made ?? []).some((m) => m.status === "queued" || m.status === "working" || m.asset?.safety_status === "pending"),
+  );
+}
 
 export type Visuals = {
   version_id: string;
@@ -60,6 +89,7 @@ export type Visuals = {
   why_not: string | null;
   scenes: SceneVisual[];
   prompt_asset_ids: string[];
+  make?: MakeInfo | null;
 };
 
 export type Suggestion = { scene_index: number; asset: Asset; fit: number; reason: string };
