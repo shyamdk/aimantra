@@ -7,6 +7,7 @@ from aimantra.core import costs as cost_models
 from aimantra.core import flags as feature_flags
 from aimantra.editorial import models as editorial_models
 from aimantra.identity import models as identity_models
+from aimantra.render import models as render_models
 from aimantra.research import models as research_models
 from aimantra.safety import models as safety_models
 from aimantra.topics import models as topic_models
@@ -20,6 +21,7 @@ __all__ = [
     "editorial_models",
     "feature_flags",
     "identity_models",
+    "render_models",
     "research_models",
     "safety_models",
     "topic_models",

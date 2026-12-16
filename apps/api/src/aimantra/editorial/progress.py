@@ -133,7 +133,30 @@ def _production(db: Session, item: ContentItem, v: ContentVersion, viewer: User)
     todo = " and ".join(x for x in (pictures, voice) if x)
     if todo:
         return _p(item, who, f"Script approved. Next: {todo}.")
-    return _p(item, "others", "Pictures and voice-over are done. The video render comes next.")
+    return _render(db, item, v, viewer)
+
+
+def _render(db: Session, item: ContentItem, v: ContentVersion, viewer: User) -> Progress:
+    from aimantra.render.models import Render, RenderStatus
+    from aimantra.render.service import queue_position
+
+    who = "you" if allowed(viewer.role, Permission.video_render) else "others"
+    r = db.scalar(select(Render).where(Render.version_id == v.id).order_by(Render.number.desc()).limit(1))
+    if r is None:
+        return _p(item, who, "Pictures and voice-over are done. Next: render the video (Video tab).")
+    if r.status == RenderStatus.queued:
+        n = queue_position(db, r) or 1
+        return _p(item, "studio", f"Waiting to render ({_ordinal(n)} in line)…", busy=True)
+    if r.status == RenderStatus.rendering:
+        return _p(item, "studio", "Rendering the video…", busy=True)
+    if r.status == RenderStatus.checking:
+        return _p(item, "studio", "Checking the video…", busy=True)
+    if r.status == RenderStatus.failed:
+        return _p(item, "problem", "The render failed. Open the Video tab to see why and try again.")
+    failed = [c["label"].lower() for c in r.checks if not c["ok"]]
+    if failed:
+        return _p(item, "problem", f"The video failed its checks ({', '.join(failed)}). See the Video tab.")
+    return _p(item, "others", "The video is rendered and passed its checks. Video review comes next.")
 
 
 def progress(db: Session, item: ContentItem, viewer: User, latest: ContentVersion | None) -> Progress:

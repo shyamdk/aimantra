@@ -1,0 +1,13 @@
+{
+  "about": "Where the shared layers sit on the 1080 x 1920 frame. `safe` is the area no platform covers with its own buttons and captions (Shorts, Reels: about 220 px at the top, 420 px at the bottom, 120 px on the right). Every text layer stays inside it; the API checks these boxes on every render (docs/03 §9.4).",
+  "width": 1080,
+  "height": 1920,
+  "safe": { "x": 80, "y": 220, "w": 880, "h": 1280 },
+  "boxes": {
+    "captions": { "x": 80, "y": 1160, "w": 880, "h": 300 },
+    "hook": { "x": 80, "y": 260, "w": 880, "h": 360 },
+    "watermark": { "x": 600, "y": 230, "w": 350, "h": 60 },
+    "credit": { "x": 80, "y": 1460, "w": 880, "h": 36 },
+    "end_card": { "x": 80, "y": 640, "w": 880, "h": 640 }
+  }
+}

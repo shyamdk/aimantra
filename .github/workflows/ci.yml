@@ -55,6 +55,7 @@ jobs:
         with: { version: "${{ env.UV_VERSION }}" }
       # FFmpeg: the voice and music tests (F8) run the real program on generated audio
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+        timeout-minutes: 10
       # includes alembic upgrade on an empty database and a downgrade/upgrade round trip (tests/test_migrations.py)
       - run: cd apps/api && uv sync --frozen && uv run pytest
 
@@ -65,6 +66,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version-file: .nvmrc }
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+        timeout-minutes: 10
       - run: corepack enable && pnpm install --frozen-lockfile
       - run: pnpm --filter @aimantra/web test
       - run: pnpm --filter @aimantra/renderer test

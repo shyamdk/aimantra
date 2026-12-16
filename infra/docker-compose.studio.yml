@@ -65,6 +65,9 @@ services:
     restart: unless-stopped
   renderer:
     image: aimantra-renderer:${VERSION:?set VERSION}
+    environment:
+      # frames drawn at once (F9, D35): 8 measured fastest on this Mac (S2); part of every render's inputs hash
+      RENDER_CONCURRENCY: ${RENDER_CONCURRENCY:-8}
     volumes:
       - ${STUDIO_MEDIA_ROOT:?set STUDIO_MEDIA_ROOT}:/media
     restart: unless-stopped

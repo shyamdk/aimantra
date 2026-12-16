@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from fake_google import FakeGoogle
 from fake_image import FakeImage
 from fake_llm import FakeLLM
+from fake_renderer import FakeRenderer
 from fake_tts import FakeTTS
 
 if TYPE_CHECKING:
@@ -66,7 +67,7 @@ def test_database(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
 
 IDENTITY_TABLES = "audit_events, sessions, login_links, invites, users"
 CONTENT_TABLES = (
-    "picture_requests, audio_tracks, scene_assets, assets, notifications, comments, approvals, "
+    "renders, picture_requests, audio_tracks, scene_assets, assets, notifications, comments, approvals, "
     "content_versions, "
     "claim_sources, claims, pack_articles, "
     "research_packs, cost_entries, safety_checks, content_items, "
@@ -131,6 +132,19 @@ def picture() -> Iterator[FakeImage]:
     image.set_provider(fake)
     yield fake
     image.set_provider(None)
+
+
+@pytest.fixture(autouse=True)
+def renderer() -> Iterator[FakeRenderer]:
+    """Every test gets a fake renderer (F9): FFmpeg makes a small real MP4, no Chromium."""
+    from aimantra.render import client, service
+
+    fake = FakeRenderer()
+    client.set_renderer(fake)
+    service.reset_cache()
+    yield fake
+    client.set_renderer(None)
+    service.reset_cache()
 
 
 @pytest.fixture
