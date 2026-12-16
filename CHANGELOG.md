@@ -4,6 +4,15 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+### Added
+- Make picture (F7, D34): an illustrated scene can be drawn by a free picture model, FLUX.2 [klein] 4B, running
+  on the studio Mac itself (`make image-models` once, then `make image-server`). Each picture takes about
+  30 seconds, goes into the library as AI-generated with its provenance filled in, gets the normal safety
+  check, and is used only when someone presses "Use this". "Make another" tries again with a new seed. The
+  safety check's description of what was drawn is shown under each picture, because the model can draw the
+  usual look of a thing (a black-and-white panda for a white one). Switched off until an Owner turns on
+  `picture_generation` in Settings → Feature flags. Photo scenes still need real photos.
+
 ## [0.9.2] - 2026-12-16
 
 ### Changed

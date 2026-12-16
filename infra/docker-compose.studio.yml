@@ -18,6 +18,8 @@ x-app-env: &app-env
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
   USD_INR_RATE: ${USD_INR_RATE:-90}
   OLLAMA_URL: ${OLLAMA_STUDIO_URL:-http://host.docker.internal:11434}
+  # pictures (F7, D34): the local picture service on the host (make image-server)
+  IMAGE_SERVER_URL: ${IMAGE_STUDIO_URL:-http://host.docker.internal:8189}
 services:
   db:
     image: postgres:17.6-bookworm

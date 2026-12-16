@@ -9,6 +9,10 @@ import {
   type Crop,
   DEFAULT_CROP,
   frameStyle,
+  type MakeInfo,
+  PICTURE_STATUS,
+  picturesBusy,
+  SAFETY_LABEL,
   type SceneVisual,
   type Suggestion,
   type SuggestResult,
@@ -38,6 +42,14 @@ export function Visuals({ id }: { id: string }) {
       .then(setLibrary)
       .catch(() => undefined);
   }, [load]);
+
+  // While a picture is being drawn or checked, look again every few seconds.
+  const drawing = data ? picturesBusy(data) : false;
+  useEffect(() => {
+    if (!drawing) return;
+    const t = setInterval(load, 3000);
+    return () => clearInterval(t);
+  }, [drawing, load]);
 
   if (data === undefined) return <p className="text-zinc-500">Loading…</p>;
   if (data === null) return <p className="text-zinc-500">Pictures are chosen once the script is approved.</p>;
@@ -70,6 +82,14 @@ export function Visuals({ id }: { id: string }) {
       })
       .catch((e: Error) => setMsg(e.message));
 
+  const makePicture = (scene: number) =>
+    api<VisualsData>(`/api/videos/${id}/scenes/${scene}/make-picture`, { method: "POST" })
+      .then((d) => {
+        setData(d);
+        setMsg(null);
+      })
+      .catch((e: Error) => setMsg(e.message));
+
   const clear = (scene: number) =>
     api<VisualsData>(`/api/videos/${id}/scenes/${scene}/picture`, { method: "DELETE" })
       .then(setData)
@@ -94,6 +114,20 @@ export function Visuals({ id }: { id: string }) {
         ) : null}
       </div>
       {msg ? <p role="status">{msg}</p> : null}
+      {data.make?.enabled && pictureScenes.some((s) => s.can_make) ? (
+        <div className="rounded bg-zinc-50 p-2 text-xs text-zinc-600">
+          {data.make.problem ? (
+            <p className="text-amber-800">{data.make.problem}</p>
+          ) : (
+            <p>
+              Illustrated scenes can be drawn by the free picture model on the studio Mac, in the channel&apos;s style:{" "}
+              <span className="italic">{data.make.style}</span> (change it in Settings → Channel). Check each picture
+              matches the scene before you use it: the model can draw the usual look of a thing instead of the one in
+              the script.
+            </p>
+          )}
+        </div>
+      ) : null}
       {pictureScenes.length === 0 ? (
         <p className="text-zinc-500">This script is all drawn or animated text; it needs no pictures.</p>
       ) : (
@@ -106,6 +140,8 @@ export function Visuals({ id }: { id: string }) {
               library={ordered}
               attached={attached}
               suggestions={(suggestions ?? []).filter((x) => x.scene_index === s.scene_index)}
+              make={edit ? (data.make ?? null) : null}
+              onMake={() => makePicture(s.scene_index)}
               onSave={(asset, crop) => save(s.scene_index, asset, crop)}
               onClear={() => clear(s.scene_index)}
             />
@@ -122,6 +158,8 @@ function SceneRow({
   library,
   attached,
   suggestions,
+  make,
+  onMake,
   onSave,
   onClear,
 }: {
@@ -130,6 +168,8 @@ function SceneRow({
   library: Asset[];
   attached: Set<string>;
   suggestions: Suggestion[];
+  make: MakeInfo | null;
+  onMake: () => void;
   onSave: (assetId: string, crop: Crop) => void;
   onClear: () => void;
 }) {
@@ -205,6 +245,9 @@ function SceneRow({
           </ul>
         </div>
       ) : null}
+      {scene.can_make && (make?.enabled || (scene.made ?? []).length) ? (
+        <MadePictures scene={scene} make={make} edit={edit} onMake={onMake} onUse={(id) => onSave(id, DEFAULT_CROP)} />
+      ) : null}
       {edit ? (
         <div className="mt-3">
           <button type="button" onClick={() => setPicking(!picking)} className="text-xs underline">
@@ -277,6 +320,66 @@ function Frame({ asset, crop }: { asset: Asset; crop: Crop }) {
         className="h-full w-full object-cover"
         style={frameStyle(crop)}
       />
+    </div>
+  );
+}
+
+/** "Make picture" for an illustrated scene, and the pictures made so far (newest first). */
+function MadePictures({
+  scene,
+  make,
+  edit,
+  onMake,
+  onUse,
+}: {
+  scene: SceneVisual;
+  make: MakeInfo | null;
+  edit: boolean;
+  onMake: () => void;
+  onUse: (assetId: string) => void;
+}) {
+  const made = scene.made ?? [];
+  const running = made.some((m) => m.status === "queued" || m.status === "working");
+  const canMake = edit && make?.enabled && !make.problem;
+  return (
+    <div className="mt-3 space-y-2">
+      {canMake ? (
+        <button
+          type="button"
+          onClick={onMake}
+          disabled={running}
+          className="rounded border border-zinc-300 px-2 py-1 text-xs disabled:opacity-50"
+        >
+          {running ? "Drawing…" : made.length ? "Make another" : "Make picture"}
+        </button>
+      ) : null}
+      {made.length ? (
+        <ul
+          className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+          aria-label={`Pictures made for scene ${scene.scene_index + 1}`}
+        >
+          {made.map((m) => (
+            <li key={m.id} className="text-xs">
+              {m.asset ? <Thumb asset={m.asset} /> : null}
+              <p className={m.status === "failed" ? "text-red-700" : "text-zinc-600"}>
+                {m.status === "ready" && m.asset ? SAFETY_LABEL[m.asset.safety_status] : PICTURE_STATUS[m.status]}
+                {m.status === "failed" && m.error ? `: ${m.error}` : ""}
+              </p>
+              {m.asset?.description ? <p className="text-zinc-500">Shows: {m.asset.description}</p> : null}
+              {edit && m.asset?.usable && scene.asset?.id !== m.asset.id ? (
+                <button
+                  type="button"
+                  onClick={() => m.asset && onUse(m.asset.id)}
+                  className="mt-1 rounded border px-2 py-0.5"
+                >
+                  Use this
+                </button>
+              ) : null}
+              {scene.asset?.id === m.asset?.id && m.asset ? <p className="font-medium">In use</p> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }

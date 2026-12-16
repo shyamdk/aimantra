@@ -1,4 +1,4 @@
-"""Background jobs for the asset library (F7): the image safety screen."""
+"""Background jobs for the asset library (F7): the image safety screen and Make picture (D34)."""
 
 from __future__ import annotations
 
@@ -23,3 +23,23 @@ def queue_screen(asset_id: uuid.UUID) -> bool:
 def screen(asset_id: str) -> str:
     with session_factory()() as db:
         return service.screen(db, uuid.UUID(asset_id))
+
+
+def queue_picture(request_id: uuid.UUID) -> bool:
+    try:
+        make_picture.configure(queueing_lock=f"picture-{request_id}").defer(request_id=str(request_id))
+    except AlreadyEnqueued:
+        return False
+    return True
+
+
+# One picture at a time: the model takes most of the Mac's graphics memory.
+@app.task(name="assets.make_picture", queue="default", lock="picture-make")
+def make_picture(request_id: str) -> str:
+    from aimantra.assets import pictures
+
+    with session_factory()() as db:
+        outcome, asset_id = pictures.generate(db, uuid.UUID(request_id))
+    if asset_id is not None:
+        queue_screen(asset_id)
+    return outcome
