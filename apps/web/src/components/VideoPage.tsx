@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Research } from "@/components/Research";
 import { Script } from "@/components/Script";
 import { Visuals } from "@/components/Visuals";
+import { VideoRender } from "@/components/VideoRender";
 import { Voice } from "@/components/Voice";
 import { useSession } from "@/components/SessionProvider";
 import { ProgressLine } from "@/components/Board";
@@ -15,10 +16,11 @@ const TABS = [
   { key: "script", label: "Script" },
   { key: "visuals", label: "Pictures" },
   { key: "voice", label: "Voice" },
+  { key: "video", label: "Video" },
   { key: "research", label: "Research" },
 ] as const;
 
-/** One video: its script (F6), pictures (F7), voice-over (F8) and research (F5), one tab each. */
+/** One video: its script (F6), pictures (F7), voice-over (F8), render (F9) and research (F5), one tab each. */
 export function VideoPage({ id }: { id: string }) {
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("script");
   return (
@@ -44,6 +46,8 @@ export function VideoPage({ id }: { id: string }) {
         <Visuals id={id} />
       ) : tab === "voice" ? (
         <Voice id={id} />
+      ) : tab === "video" ? (
+        <VideoRender id={id} />
       ) : (
         <Research id={id} />
       )}

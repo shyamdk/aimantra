@@ -140,6 +140,18 @@ export function describeEvent(e: ActivityEvent): string {
       return `the voice-over of “${s("video")}” is ready (${s("seconds")} s, ${s("lufs")} LUFS, ₹${Number(d.cost_inr ?? 0).toFixed(2)})`;
     case "audio.failed":
       return `the voice-over of “${s("video")}” failed: ${s("error")}`;
+    case "render.requested":
+      return `asked for render #${s("render")} of “${s("video")}” (script v${s("version")})`;
+    case "render.reused":
+      return `asked to render “${s("video")}” again; nothing had changed, so render #${s("render")} was kept`;
+    case "render.ready": {
+      const failed = Array.isArray(d.checks_failed) ? (d.checks_failed as string[]) : [];
+      return `render #${s("render")} of “${s("video")}” is ready (${s("seconds")} s, made in ${s("render_seconds")} s)${
+        failed.length ? `; failed checks: ${failed.join(", ")}` : "; every check passed"
+      }`;
+    }
+    case "render.failed":
+      return `render #${s("render")} of “${s("video")}” failed: ${s("error")}`;
     default:
       return e.action;
   }
