@@ -16,8 +16,11 @@ test("renders the 3-second test composition at 1080x1920, 30 fps", { timeout: 30
   assert.ok(statSync(out).size > 10_000);
   let probe;
   try {
-    probe = execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration:stream=codec_name,width,height",
-      "-of", "json", out], { encoding: "utf8" });
+    probe = execFileSync(
+      "ffprobe",
+      ["-v", "error", "-show_entries", "format=duration:stream=codec_name,width,height", "-of", "json", out],
+      { encoding: "utf8" },
+    );
   } catch {
     return; // ffprobe not installed: the size check above stands
   }
