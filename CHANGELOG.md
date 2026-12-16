@@ -4,6 +4,8 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-16
+
 ### Added
 - F9 video render: a Video tab on each video. Once the script is approved, every picture scene has its
   picture and the voice-over is ready, anyone on the team can render the 1080 × 1920 video: stick-figure
