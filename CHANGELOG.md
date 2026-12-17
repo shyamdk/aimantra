@@ -4,6 +4,8 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-17
+
 ### Added
 - A user guide for the team (docs/user-guide.md): how to make a video in studio, step by step, with a
   screenshot of every step and a table of common problems and what to do. `make guide` retakes every
