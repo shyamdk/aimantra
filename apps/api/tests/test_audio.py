@@ -211,6 +211,16 @@ def test_voice_over_per_scene_with_timings_loudness_and_costs(
     assert actions == ["audio.requested", "audio.ready"]
 
 
+def test_the_length_target_is_the_scripts_like_the_render_check(
+    db: Session, login: Login, make_user: MakeUser
+) -> None:
+    item, c = _approved(db, login, make_user)
+    channel = db.scalars(select(Channel)).one()
+    channel.target_seconds = 45  # the script asks for 60 s; the video is checked against that
+    db.commit()
+    assert c["editor"].get(f"/api/videos/{item.id}/audio").json()["target_seconds"] == 60
+
+
 def test_redo_one_scene_keeps_the_others(
     db: Session, login: Login, make_user: MakeUser, voice: dict[str, FakeTTS]
 ) -> None:
