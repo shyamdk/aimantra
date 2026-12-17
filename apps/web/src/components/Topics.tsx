@@ -44,6 +44,13 @@ export function Topics() {
 
   useEffect(load, [load]);
 
+  /** Switch lists; the effect above loads the new one. The list already open is just reloaded. */
+  function showView(next: View) {
+    if (next === view) return load();
+    setTopics(null);
+    setView(next);
+  }
+
   async function run(work: () => Promise<string | void>) {
     setError(null);
     setNotice(null);
@@ -86,8 +93,7 @@ export function Topics() {
         <PromptBox
           onDone={(msg) => {
             setNotice(msg);
-            setView("prompts");
-            load();
+            showView("prompts");
           }}
           onError={setError}
         />
@@ -100,10 +106,7 @@ export function Topics() {
             role="tab"
             type="button"
             aria-selected={view === v.view}
-            onClick={() => {
-              setTopics(null);
-              setView(v.view);
-            }}
+            onClick={() => showView(v.view)}
             className={`-mb-px border-b-2 px-3 py-1.5 text-sm ${
               view === v.view ? "border-zinc-900 font-medium" : "border-transparent text-zinc-600"
             }`}
