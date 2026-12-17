@@ -9,6 +9,7 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    ".next-guide/**", // make guide's own build (scripts/guide.sh)
     "out/**",
     "build/**",
     "next-env.d.ts",

@@ -105,6 +105,15 @@ describe("Topics", () => {
     );
   });
 
+  it("keeps the list when the open tab is clicked again", async () => {
+    stub(["stories.view", "stories.act"]);
+    renderIt();
+    await screen.findByText("A clear space story for the channel.");
+    fireEvent.click(screen.getByRole("tab", { name: "Trending" }));
+    await waitFor(() => expect(screen.queryByText("Loading…")).toBeNull());
+    expect(screen.getByText("A clear space story for the channel.")).toBeTruthy();
+  });
+
   it("hides actions from someone who can only view", async () => {
     stub(["stories.view"]);
     renderIt();

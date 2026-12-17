@@ -319,7 +319,7 @@ def view(db: Session, item_id: uuid.UUID) -> AudioOut | None:
         ],
         target_lufs=float(a["loudness_lufs"]),
         tolerance=float(a["loudness_tolerance"]),
-        target_seconds=get_channel(db).target_seconds,
+        target_seconds=int(v.payload.get("target_seconds") or get_channel(db).target_seconds),
     )
 
 

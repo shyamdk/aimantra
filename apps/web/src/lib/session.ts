@@ -38,6 +38,14 @@ export function setCsrfToken(token: string) {
 }
 
 /** Call the API from the browser. Changes carry the CSRF token; errors carry the API's message. */
+/** Sent on `window` after any change the API accepted, so views that summarise (the video page's progress
+ * line) can refresh without each tab having to tell them. */
+export const CHANGED_EVENT = "aimantra:changed";
+
+function changed(method: string): void {
+  if (method !== "GET" && typeof window !== "undefined") window.dispatchEvent(new Event(CHANGED_EVENT));
+}
+
 export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const method = init.method ?? "GET";
   const headers: Record<string, string> = {};
@@ -61,7 +69,9 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
     }
     throw new ApiError(r.status, detail, errors);
   }
-  return (r.status === 204 ? undefined : await r.json()) as T;
+  const out = (r.status === 204 ? undefined : await r.json()) as T;
+  changed(method);
+  return out;
 }
 
 /** Upload a file (multipart) with the CSRF token; errors carry the API's message, like `api`. */
@@ -82,7 +92,9 @@ export async function apiUpload<T>(path: string, form: FormData): Promise<T> {
     }
     throw new ApiError(r.status, detail);
   }
-  return (await r.json()) as T;
+  const out = (await r.json()) as T;
+  changed("POST");
+  return out;
 }
 
 /** Sign-in refusals, keyed by the code the API puts in /signin?error=… */

@@ -4,6 +4,20 @@ All notable changes to AI Mantra. Versions follow `0.<feature>.<patch>` until v1
 
 ## [Unreleased]
 
+### Added
+- A user guide for the team (docs/user-guide.md): how to make a video in studio, step by step, with a
+  screenshot of every step and a table of common problems and what to do. `make guide` retakes every
+  screenshot by clicking through a demo video in a throwaway copy of studio with fake AI (₹0, no dev or
+  studio data touched), and stops if a screen the guide describes has changed (D36).
+
+### Fixed
+- Topics: clicking the list that's already open, for example "From a prompt" right after making a brief,
+  no longer leaves it stuck on "Loading…".
+- A video's next-step line now updates as soon as something changes on the page (approving, choosing a
+  picture, starting the voice-over), instead of only after a reload.
+- The Voice tab now checks the voice-over's length against the script's own target, as the video check
+  does, not the channel's default.
+
 ## [0.11.0] - 2026-12-16
 
 ### Added

@@ -142,6 +142,7 @@ No secret is needed for CI except, later, an optional key for live evals that ru
 - [ ] Costs recorded for any paid call
 - [ ] Safety checks wired where content is created
 - [ ] `.env.example`, `CHANGELOG.md` and the relevant docs updated
+- [ ] The user guide (`docs/user-guide.md`) covers what changed for users, and `make guide` passes with fresh screenshots committed
 - [ ] Released with `make release`; smoke test passes in studio
 - [ ] Someone other than the person who built it has used it once in studio
 - [ ] Permissions for any new endpoint are tested for every role

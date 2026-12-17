@@ -95,7 +95,7 @@ class AudioOut(BaseModel):
     history: list[TrackBrief]
     target_lufs: float
     tolerance: float
-    target_seconds: int  # the channel's length target; the render check allows ±10 % (docs/03 §9.4)
+    target_seconds: int  # the script's length target (the channel's if it has none), as the render check uses
 
 
 class VoiceOut(BaseModel):

@@ -10,7 +10,7 @@ import { Voice } from "@/components/Voice";
 import { useSession } from "@/components/SessionProvider";
 import { ProgressLine } from "@/components/Board";
 import { BOARD_POLL_MS, type BoardCard, type Member } from "@/lib/script";
-import { api } from "@/lib/session";
+import { api, CHANGED_EVENT } from "@/lib/session";
 
 const TABS = [
   { key: "script", label: "Script" },
@@ -56,7 +56,8 @@ export function VideoPage({ id }: { id: string }) {
 }
 
 /** The steps the video goes through, where it is now and what happens next, and who it's assigned to.
- * Changing the assignee notifies them. */
+ * Changing the assignee notifies them. Refreshes after any change saved on the page, and every few
+ * seconds while the studio is working on the video. */
 function Header({ id }: { id: string }) {
   const { can } = useSession();
   const [card, setCard] = useState<BoardCard | null>(null);
@@ -77,6 +78,12 @@ function Header({ id }: { id: string }) {
         .then(setTeam)
         .catch(() => undefined);
   }, [load, edit]);
+
+  // anything saved in a tab (approving, choosing a picture, starting the voice-over…) can move the video on
+  useEffect(() => {
+    window.addEventListener(CHANGED_EVENT, load);
+    return () => window.removeEventListener(CHANGED_EVENT, load);
+  }, [load]);
 
   const busy = card?.progress.busy ?? false;
   useEffect(() => {
