@@ -9,7 +9,7 @@ DEVENV := set -a && source .env.dev && set +a &&
 .PHONY: help setup dev dev-db dev-down test test-api test-web test-renderer lint types format eval eval-research eval-scripts catalog \
         migration migrate images release rollback studio-up studio-down studio-logs backup restore \
         restore-test smoke clean-media backup-schedule create-owner login-link tunnel-up tunnel-down \
-        tunnel-status tunnel-logs voice-models image-models image-server
+        tunnel-status tunnel-logs voice-models image-models image-server guide
 
 help: ## list targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[1m%-16s\033[0m %s\n", $$1, $$2}'
@@ -75,6 +75,9 @@ IMAGE_PY := uv run --no-project --python 3.12 --with mflux==0.24.0 python $(S)/i
 
 image-models: ## download the free picture model, FLUX.2 [klein] 4B (about 9 GB, once; D34)
 	$(IMAGE_PY) --download
+
+guide: ## retake the user guide's screenshots (docs/user-guide.md); demo data, fake AI, ₹0
+	@$(S)/guide.sh
 
 image-server: ## run the local picture service on 127.0.0.1:8189 for dev and studio (Ctrl-C stops it; D34)
 	$(IMAGE_PY) --port 8189

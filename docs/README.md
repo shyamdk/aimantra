@@ -15,6 +15,7 @@ This set replaces every earlier "Aimantra" and "TrendForge" document: High-Level
 | 05 | [Build playbook](05-build-playbook.md) | The order of work and the prompt for each feature, for Claude Code |
 | 06 | [Roadmap](06-roadmap.md) | Phase 2 onward, including parked work (SaaS, paid promotion) |
 | 07 | [Decision log](07-decisions.md) | Every significant decision, why it was made, and what would reverse it |
+| — | [User guide](user-guide.md) | For the team: how to make a video in studio, step by step, with screenshots |
 
 ## Conventions used in every document
 
